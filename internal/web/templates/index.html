@@ -54,6 +54,7 @@
 					{{with resLocation .Resource}}<div><dt>{{t "rules.where"}}</dt><dd>{{.}}</dd></div>{{end}}
 				</dl>
 				<footer class="card-foot">
+					{{with .Opens}}<span class="badge badge-block">{{t "index.opens" (dateLongYear .)}}</span>{{end}}
 					{{if .NextFree}}
 						<span class="badge badge-free">{{t "index.free" (relativeDay (local .NextFree) $.Now)}}{{if eq .Rules.Mode "hours"}} {{clock (local .NextFree)}}{{end}}</span>
 					{{else}}
@@ -73,5 +74,15 @@
 	</div>
 </section>
 {{end}}
+
+<section class="panel">
+	<div class="panel-head">
+		<h2>{{t "index.calendar"}}</h2>
+		<a class="quiet-link" href="{{.Data.Feed}}">{{t "index.calendar.download"}} <small>.ics</small></a>
+	</div>
+	<p class="muted">{{t "index.calendar.body"}}</p>
+	<label for="feed-url" class="muted small">{{t "index.calendar.address"}}</label>
+	<input id="feed-url" type="text" readonly value="{{.Data.Feed}}">
+</section>
 {{end}}
 {{template "base" .}}

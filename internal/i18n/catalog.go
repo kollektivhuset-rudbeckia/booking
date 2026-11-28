@@ -56,6 +56,8 @@ var catalog = map[string]entry{
 	"layout.demo.body":     {"Allt du bokar här är på låtsas och försvinner när containern stoppas.", "Everything you book here is make-believe and disappears when the container stops."},
 	"layout.demo.password": {"Lösenord", "Password"},
 	"layout.demo.admin":    {"administratör", "administrator"},
+	"layout.test":          {"Testinloggning", "Test login"},
+	"layout.test.body":     {"Du ser även det som inte öppnat för huset än. Bokningarna du gör är riktiga: de sparas och bekräftas i Mattermost.", "You also see what has not opened to the house yet. The bookings you make are real: they are saved and confirmed in Mattermost."},
 	"nav.book":             {"Boka", "Book"},
 	"nav.mine":             {"Mina bokningar", "My bookings"},
 	"nav.admin":            {"Alla bokningar", "All bookings"},
@@ -82,6 +84,12 @@ var catalog = map[string]entry{
 	"index.booknow":  {"Boka direkt", "Book right away"},
 	"index.upcoming": {"Kommande bokningar", "Coming bookings"},
 	"index.other":    {"Övrigt", "Other"},
+	"index.opens":    {"Öppnar %s", "Opens %s"},
+
+	"index.calendar":          {"Husets bokningar i din kalender", "The house's bookings in your calendar"},
+	"index.calendar.body":     {"Lägg till adressen som prenumeration i din kalender (Google, Apple, Outlook) så följer husets bokningar med av sig själva. Du kan också ladda ner filen och importera den, men då uppdateras den inte. Varje resurs har en egen kalender under Kommande bokningar. Adressen fungerar utan inloggning, så dela den bara inom huset.", "Add the address as a subscription in your calendar (Google, Apple, Outlook) and the house's bookings keep themselves up to date. You can also download the file and import it, but then it does not update. Each thing has a calendar of its own under Coming bookings. The address works without logging in, so only share it within the house."},
+	"index.calendar.address":  {"Adress att prenumerera på", "Address to subscribe to"},
+	"index.calendar.download": {"Ladda ner", "Download"},
 
 	// --- what a resource allows ----------------------------------------------
 	"rules.durations": {"Snabbval", "Quick choices"},

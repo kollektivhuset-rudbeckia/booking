@@ -172,7 +172,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /mina", s.member(s.handleMyBookings))
 	mux.Handle("GET /medlemmar", s.member(s.handleMemberSearch))
 	mux.Handle("GET /statistik", s.member(s.handleStats))
-	mux.Handle("GET /kalender/{id}/flode.ics", s.member(s.handleResourceFeed))
+	// The feeds check access themselves: a calendar application subscribes
+	// with a key in the address, since it has no way to log in.
+	mux.HandleFunc("GET /kalender/alla.ics", s.handleHouseFeed)
+	mux.HandleFunc("GET /kalender/{id}/flode.ics", s.handleResourceFeed)
 
 	mux.Handle("GET /admin", s.admin(s.handleAdmin))
 	mux.Handle("GET /admin/export.csv", s.admin(s.handleAdminCSV))

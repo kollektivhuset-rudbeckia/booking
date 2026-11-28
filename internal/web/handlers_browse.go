@@ -17,6 +17,9 @@ type resourceCard struct {
 	Rules    ruleSummary
 	NextFree *time.Time
 	Busy     bool
+	// Opens is set on a resource shown ahead of its opening day, which only
+	// the test login sees: the day everybody else gets it.
+	Opens *time.Time
 }
 
 // firstFree is the soonest booking a resource will take: the shortest length
@@ -78,7 +81,9 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 	now := s.now()
 	loc := s.cfg.Location()
 
-	groups := s.cfg.Grouped()
+	groups := s.cfg.GroupedWhere(func(res config.Resource) bool {
+		return s.opened(v.Role.Preview(), res)
+	})
 	cards := make([]struct {
 		Category  config.Category
 		Resources []resourceCard
@@ -91,6 +96,9 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 		}{Category: g.Category}
 		for _, res := range g.Resources {
 			card := resourceCard{Resource: res, Rules: summarize(v.Lang, res)}
+			if at, ok := res.OpensAt(); ok && !res.Open(now) {
+				card.Opens = &at
+			}
 			if next, ok := s.nextFree(r, res, now, loc, v.Lang); ok {
 				card.NextFree = &next.Start
 			} else {
@@ -115,7 +123,11 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 	}
 
 	v.Title = i18n.T(v.Lang, "nav.book")
-	v.Data = map[string]any{"Groups": cards, "Mine": mine}
+	v.Data = map[string]any{
+		"Groups": cards,
+		"Mine":   mine,
+		"Feed":   s.feedURL(v.Role, "/kalender/alla.ics"),
+	}
 	s.render(w, r, http.StatusOK, "index.html", v)
 }
 

@@ -1,6 +1,6 @@
 // Package auth implements the house's shared-password gate. There are no user
 // accounts: one password lets a member in, an optional second one unlocks the
-// admin view.
+// admin view, and an optional third is for trying out what has not opened yet.
 package auth
 
 import (
@@ -23,13 +23,19 @@ const (
 	RoleNone   Role = ""
 	RoleMember Role = "member"
 	RoleAdmin  Role = "admin"
+	// RoleTester books like a member and also sees the resources whose
+	// opening day is still ahead.
+	RoleTester Role = "tester"
 )
 
 // Admin reports whether the role may see every booking.
 func (r Role) Admin() bool { return r == RoleAdmin }
 
 // LoggedIn reports whether the role passed the password gate.
-func (r Role) LoggedIn() bool { return r == RoleMember || r == RoleAdmin }
+func (r Role) LoggedIn() bool { return r == RoleMember || r == RoleAdmin || r == RoleTester }
+
+// Preview reports whether the role sees resources before they open.
+func (r Role) Preview() bool { return r == RoleTester }
 
 const (
 	sessionCookie = "rb_session"
@@ -40,6 +46,7 @@ const (
 type Guard struct {
 	password      string
 	adminPassword string
+	testPassword  string
 	secret        []byte
 	maxAge        time.Duration
 	secure        bool
@@ -50,12 +57,22 @@ func New(password, adminPassword string, secret []byte, maxAge time.Duration, se
 	return &Guard{password: password, adminPassword: adminPassword, secret: secret, maxAge: maxAge, secure: secure}
 }
 
+// WithTester turns on the test login. An empty password leaves it off.
+func (g *Guard) WithTester(password string) *Guard {
+	g.testPassword = password
+	return g
+}
+
+// HasTester reports whether a test password was configured at all.
+func (g *Guard) HasTester() bool { return g.testPassword != "" }
+
 // HasAdmin reports whether an admin password was configured at all.
 func (g *Guard) HasAdmin() bool { return g.adminPassword != "" }
 
 // Check returns the role a password grants, or RoleNone.
 func (g *Guard) Check(password string) Role {
-	// Compare both every time so timing does not reveal which one matched.
+	// Compare all of them every time so timing does not reveal which matched.
+	tester := g.testPassword != "" && subtle.ConstantTimeCompare([]byte(password), []byte(g.testPassword)) == 1
 	admin := g.adminPassword != "" && subtle.ConstantTimeCompare([]byte(password), []byte(g.adminPassword)) == 1
 	member := subtle.ConstantTimeCompare([]byte(password), []byte(g.password)) == 1
 	switch {
@@ -63,6 +80,8 @@ func (g *Guard) Check(password string) Role {
 		return RoleAdmin
 	case member:
 		return RoleMember
+	case tester:
+		return RoleTester
 	default:
 		return RoleNone
 	}
@@ -116,6 +135,12 @@ func (g *Guard) Role(r *http.Request) Role {
 		return RoleAdmin
 	case RoleMember:
 		return RoleMember
+	case RoleTester:
+		// Taking the test password away ends the test sessions with it.
+		if g.testPassword == "" {
+			return RoleNone
+		}
+		return RoleTester
 	}
 	return RoleNone
 }

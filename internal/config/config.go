@@ -105,21 +105,27 @@ func (c Category) LinkLabelFor(lang string) string {
 // member reads has an _en sibling; leave it out and the Swedish is shown, so a
 // house that only speaks one language writes each thing once.
 type Resource struct {
-	ID             string   `yaml:"id"`
-	Category       string   `yaml:"category"`
-	Name           string   `yaml:"name"`
-	NameEN         string   `yaml:"name_en"`
-	Emoji          string   `yaml:"emoji"`
-	Description    string   `yaml:"description"`
-	DescriptionEN  string   `yaml:"description_en"`
-	Location       string   `yaml:"location"`
-	LocationEN     string   `yaml:"location_en"`
-	Instructions   string   `yaml:"instructions"`
-	InstructionsEN string   `yaml:"instructions_en"`
-	InfoURL        string   `yaml:"info_url"`
-	Enabled        *bool    `yaml:"enabled"`
-	Rules          Rules    `yaml:"booking"`
-	Fields         []string `yaml:"extra_fields"`
+	ID             string `yaml:"id"`
+	Category       string `yaml:"category"`
+	Name           string `yaml:"name"`
+	NameEN         string `yaml:"name_en"`
+	Emoji          string `yaml:"emoji"`
+	Description    string `yaml:"description"`
+	DescriptionEN  string `yaml:"description_en"`
+	Location       string `yaml:"location"`
+	LocationEN     string `yaml:"location_en"`
+	Instructions   string `yaml:"instructions"`
+	InstructionsEN string `yaml:"instructions_en"`
+	InfoURL        string `yaml:"info_url"`
+	Enabled        *bool  `yaml:"enabled"`
+	// Opens is the first day ("2027-01-01") the house books this thing
+	// through the site. Until then it is there for the test login only, so it
+	// can be tried out without being offered to everybody. Empty means open.
+	Opens string `yaml:"opens"`
+	// opensAt is Opens as midnight in the site's timezone; zero when unset.
+	opensAt time.Time
+	Rules   Rules    `yaml:"booking"`
+	Fields  []string `yaml:"extra_fields"`
 }
 
 // NameFor, DescriptionFor, LocationFor and InstructionsFor give the house's
@@ -135,6 +141,13 @@ func (r Resource) InstructionsFor(lang string) string {
 
 // Active reports whether the resource should be offered for booking.
 func (r Resource) Active() bool { return r.Enabled == nil || *r.Enabled }
+
+// Open reports whether the house has started booking this thing through the
+// site. A resource without an opening day always has.
+func (r Resource) Open(now time.Time) bool { return r.opensAt.IsZero() || !now.Before(r.opensAt) }
+
+// OpensAt is the day the resource opens, and whether it has one at all.
+func (r Resource) OpensAt() (time.Time, bool) { return r.opensAt, !r.opensAt.IsZero() }
 
 // Rules are the bookability parameters for one resource. Every field has a
 // sensible default so a minimal config stays readable.
@@ -215,6 +228,10 @@ type Runtime struct {
 	BaseURL       string
 	Password      string
 	AdminPassword string
+	// TestPassword is a third login for trying out what has not opened yet:
+	// it books like the house password, and also sees every resource whose
+	// opening day is still ahead. Empty turns it off.
+	TestPassword  string
 	SessionSecret []byte
 	SessionMaxAge time.Duration
 	Mattermost    MattermostSettings
@@ -319,6 +336,13 @@ func (c *Config) normalize() error {
 		seenRes[r.ID] = true
 		if r.Category != "" && !seenCat[r.Category] {
 			return fmt.Errorf("resource %q refers to unknown category %q", r.ID, r.Category)
+		}
+		if r.Opens = strings.TrimSpace(r.Opens); r.Opens != "" {
+			at, err := time.ParseInLocation("2006-01-02", r.Opens, loc)
+			if err != nil {
+				return fmt.Errorf("resource %q: opens %q is not a date like 2027-01-01", r.ID, r.Opens)
+			}
+			r.opensAt = at
 		}
 		if err := normalizeRules(r); err != nil {
 			return fmt.Errorf("resource %q: %w", r.ID, err)
@@ -450,7 +474,11 @@ type Group struct {
 
 // Grouped returns active resources bucketed by category, in config order.
 // Resources without a category end up in a trailing group the page names.
-func (c *Config) Grouped() []Group {
+func (c *Config) Grouped() []Group { return c.GroupedWhere(nil) }
+
+// GroupedWhere is Grouped narrowed to the resources keep says yes to. A nil
+// keep takes every active resource.
+func (c *Config) GroupedWhere(keep func(Resource) bool) []Group {
 	groups := make([]Group, 0, len(c.Categories)+1)
 	index := map[string]int{}
 	for _, cat := range c.Categories {
@@ -459,7 +487,7 @@ func (c *Config) Grouped() []Group {
 	}
 	var loose []Resource
 	for _, r := range c.Resources {
-		if !r.Active() {
+		if !r.Active() || (keep != nil && !keep(r)) {
 			continue
 		}
 		if i, ok := index[r.Category]; ok {

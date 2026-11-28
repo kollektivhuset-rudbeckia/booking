@@ -31,6 +31,7 @@ func LoadRuntime() (Runtime, error) {
 		BaseURL:       strings.TrimRight(env("BASE_URL", "http://localhost:8080"), "/"),
 		Password:      os.Getenv("BOOKING_PASSWORD"),
 		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
+		TestPassword:  os.Getenv("TEST_PASSWORD"),
 		SessionMaxAge: time.Duration(envInt("SESSION_DAYS", 30)) * 24 * time.Hour,
 		TrustProxy:    envBool("TRUST_PROXY", true),
 		Mattermost: MattermostSettings{
@@ -49,6 +50,11 @@ func LoadRuntime() (Runtime, error) {
 	}
 	if rt.Password == "" {
 		return rt, errors.New("BOOKING_PASSWORD must be set (or run with -demo to try the site out)")
+	}
+	// Each password means something different, so two of them being the same
+	// would quietly make one of the logins unreachable.
+	if rt.TestPassword != "" && (rt.TestPassword == rt.Password || rt.TestPassword == rt.AdminPassword) {
+		return rt, errors.New("TEST_PASSWORD must differ from BOOKING_PASSWORD and ADMIN_PASSWORD")
 	}
 	// A stable secret keeps sessions alive across restarts. Deriving it from the
 	// passwords means rotating a password also invalidates every session, which

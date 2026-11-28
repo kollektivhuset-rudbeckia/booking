@@ -106,8 +106,18 @@ func (s *Server) buildStats(lang i18n.Lang, list []store.Booking, loc *time.Loca
 		spontaneous                          int
 	)
 
+	// What has not opened yet is left out altogether: bookings made while
+	// trying a room out are not the house's habits.
+	unopened := func(id string) bool {
+		res, ok := s.cfg.Resource(id)
+		return ok && !s.opened(false, res)
+	}
+
 	for i := range list {
 		b := &list[i]
+		if unopened(b.ResourceID) {
+			continue
+		}
 		if !b.Active() {
 			p.Cancelled++
 			continue
@@ -234,7 +244,7 @@ func (s *Server) buildStats(lang i18n.Lang, list []store.Booking, loc *time.Loca
 	seen := map[string]bool{}
 	for _, res := range s.cfg.Resources {
 		seen[res.ID] = true
-		if perRes[res.ID] == 0 && !res.Active() {
+		if unopened(res.ID) || (perRes[res.ID] == 0 && !res.Active()) {
 			continue
 		}
 		resBars = append(resBars, bar{Label: res.NameFor(l), Emoji: res.Emoji, Count: perRes[res.ID]})

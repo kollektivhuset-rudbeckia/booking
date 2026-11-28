@@ -94,6 +94,8 @@ func check(log *slog.Logger) error {
 		state := "bookable"
 		if !r.Active() {
 			state = "disabled"
+		} else if !r.Open(time.Now()) {
+			state = "opens " + r.Opens
 		}
 		log.Info("resource", "id", r.ID, "name", r.Name, "mode", r.Rules.Mode, "state", state)
 	}
@@ -132,7 +134,8 @@ func run(log *slog.Logger) error {
 	}
 
 	secure := strings.HasPrefix(rt.BaseURL, "https://")
-	guard := auth.New(rt.Password, rt.AdminPassword, rt.SessionSecret, rt.SessionMaxAge, secure)
+	guard := auth.New(rt.Password, rt.AdminPassword, rt.SessionSecret, rt.SessionMaxAge, secure).
+		WithTester(rt.TestPassword)
 	bot := mattermost.New(rt.Mattermost.URL, rt.Mattermost.Token, log)
 	if bot.Enabled() {
 		// Check the token now: a bot that cannot log in must be a startup
@@ -148,6 +151,9 @@ func run(log *slog.Logger) error {
 	} else {
 		log.Warn("Mattermost is not configured; confirmations will only be logged " +
 			"and members are taken as typed")
+	}
+	if guard.HasTester() {
+		log.Info("TEST_PASSWORD is set; the test login sees resources before they open")
 	}
 	if !guard.HasAdmin() {
 		log.Warn("ADMIN_PASSWORD is not set; the /admin view is unavailable")

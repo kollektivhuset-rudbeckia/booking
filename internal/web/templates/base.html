@@ -85,6 +85,13 @@
 </aside>
 {{end}}
 
+{{if .Role.Preview}}
+<aside class="demo-banner">
+	<strong>{{t "layout.test"}}</strong>
+	{{t "layout.test.body"}}
+</aside>
+{{end}}
+
 <main id="main" class="page">
 	{{template "content" .}}
 </main>

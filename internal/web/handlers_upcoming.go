@@ -19,7 +19,7 @@ type dayGroup struct {
 // starting from right now. Anything already finished is left out — the point
 // of the page is "when is it free next", not a history.
 func (s *Server) handleResourceUpcoming(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink.home")
 		return
@@ -62,7 +62,7 @@ func (s *Server) handleResourceUpcoming(w http.ResponseWriter, r *http.Request, 
 		"Groups":        groups,
 		"Count":         len(rows),
 		"NextFreeLabel": nextFreeLabel,
-		"Feed":          "/kalender/" + res.ID + "/flode.ics",
+		"Feed":          s.feedURL(v.Role, "/kalender/"+res.ID+"/flode.ics"),
 		"IsDays":        res.Rules.Mode == config.ModeDays,
 	}
 	s.render(w, r, http.StatusOK, "upcoming.html", v)

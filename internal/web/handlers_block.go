@@ -39,7 +39,7 @@ type blockForm struct {
 }
 
 func (s *Server) handleBlockForm(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok || !res.Active() {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink.home")
 		return
@@ -57,7 +57,7 @@ func (s *Server) handleBlockForm(w http.ResponseWriter, r *http.Request, v *view
 }
 
 func (s *Server) handleCreateBlock(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok || !res.Active() {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink.home")
 		return

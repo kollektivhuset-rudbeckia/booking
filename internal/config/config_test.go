@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // mustLoad parses a configuration that the test expects to be valid.
@@ -425,5 +426,48 @@ func TestCaretakersAreNormalizedLikeMemberNames(t *testing.T) {
 	}
 	if _, err := Load(write(t, strings.Replace(minimal, "mode: hours", "mode: hours\n      caretakers: [\"@\"]", 1))); err == nil || !strings.Contains(err.Error(), "caretakers") {
 		t.Errorf("an empty name should be refused, got %v", err)
+	}
+}
+
+func TestAResourceCanOpenOnALaterDay(t *testing.T) {
+	cfg := mustLoad(t, `
+resources:
+  - id: takrum
+    name: Takrum
+    opens: "2027-01-01"
+  - id: cykel
+    name: Cykel
+`)
+	loc := cfg.Location()
+	room, _ := cfg.Resource("takrum")
+	if room.Open(time.Date(2026, 12, 31, 23, 59, 0, 0, loc)) {
+		t.Error("the room is open the night before its opening day")
+	}
+	if !room.Open(time.Date(2027, 1, 1, 0, 0, 0, 0, loc)) {
+		t.Error("the room is not open at midnight on its opening day")
+	}
+	if bike, _ := cfg.Resource("cykel"); !bike.Open(time.Date(2020, 1, 1, 0, 0, 0, 0, loc)) {
+		t.Error("a resource without an opening day is always open")
+	}
+	groups := cfg.GroupedWhere(func(r Resource) bool { return r.Open(time.Date(2026, 6, 1, 0, 0, 0, 0, loc)) })
+	if len(groups) != 1 || len(groups[0].Resources) != 1 || groups[0].Resources[0].ID != "cykel" {
+		t.Errorf("GroupedWhere kept %+v", groups)
+	}
+
+	if _, err := Load(write(t, "resources:\n  - id: takrum\n    opens: nästa år\n")); err == nil {
+		t.Error("an opening day that is not a date should be refused")
+	}
+}
+
+func TestTheTestPasswordMustBeItsOwn(t *testing.T) {
+	t.Setenv("BOOKING_PASSWORD", "hemligt")
+	t.Setenv("TEST_PASSWORD", "prova")
+	rt, err := LoadRuntime()
+	if err != nil || rt.TestPassword != "prova" {
+		t.Fatalf("TEST_PASSWORD not read: %q, %v", rt.TestPassword, err)
+	}
+	t.Setenv("TEST_PASSWORD", "hemligt")
+	if _, err := LoadRuntime(); err == nil {
+		t.Error("a test password equal to the house password should be refused")
 	}
 }

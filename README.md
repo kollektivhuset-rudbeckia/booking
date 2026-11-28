@@ -283,8 +283,43 @@ Lägg till ett block under `resources`, med ett `id` som aldrig ändras (det st�
 i länkar och i databasen). Sätt `enabled: false` för att dölja något utan att ta
 bort det — bokningar som redan finns påverkas inte.
 
-`config.yaml` innehåller redan matsalen och snickarverkstaden avstängda, som
+`config.yaml` innehåller redan snickarverkstaden bortkommenterad, som
 utgångspunkt när huset vill boka fler saker digitalt.
+
+### Öppna något vid ett visst datum
+
+Något som ska börja bokas här först längre fram får en öppningsdag:
+
+```yaml
+- id: takrum
+  category: lokaler
+  name: Takrum
+  opens: "2027-01-01"
+```
+
+Fram till den dagen finns resursen inte för den som loggar in med husets
+lösenord: inte på startsidan, inte på sin egen adress, inte i kalenderflödena
+och inte i statistiken. Vid midnatt den dagen dyker den upp av sig själv, utan
+omstart.
+
+Den som loggar in med `TEST_PASSWORD` ser den redan nu, märkt *Öppnar …*, och
+kan boka den precis som vanligt. Bokningarna är riktiga: de sparas, bekräftas
+av boten i Mattermost och ligger kvar när resursen öppnar — avboka det du inte
+vill ha kvar. I demoläget är allt öppet från början.
+
+### Bokningarna som kalender
+
+Längst ner på startsidan står adressen till en kalender med allt som är bokat
+i huset, och varje resurs har en egen under **Kommande bokningar**. Klistra in
+adressen som prenumeration i Google Kalender, Apple Kalender eller Outlook så
+uppdateras den av sig själv; den går också att ladda ner som `.ics` och
+importera en gång.
+
+Ett kalenderprogram kan inte logga in, så adressen bär en nyckel (`?k=…`) i
+stället. Nyckeln härleds ur samma hemlighet som sessionerna: byter huset
+lösenord slutar de gamla adresserna gälla. Den som har adressen kan läsa
+bokningarna, så den delas bara inom huset. Testinloggningen får en egen adress
+som också visar det som inte öppnat än.
 
 ### Alla parametrar
 
@@ -304,6 +339,7 @@ utgångspunkt när huset vill boka fler saker digitalt.
 | `min_notice_minutes` | båda | hur nära inpå man får boka |
 | `max_active_per_user` | båda | samtidiga bokningar per Mattermost-konto |
 | `max_hours_per_week_per_user` | hours | takt-tak per person, 0 = inget tak |
+| `opens` | båda | första dagen resursen bokas här, t.ex. `"2027-01-01"`. Innan dess syns den bara för testinloggningen (se nedan) |
 | `caretakers` | båda | Mattermost-användarnamn på dem som sköter saken. De slipper de två taken ovan och kan spärra hela dagar för underhåll (se nedan). Allt annat gäller som vanligt |
 
 ---
@@ -318,6 +354,7 @@ Allt hemligt sätts som miljövariabler, aldrig i `config.yaml`. Se
 | `BOOKING_PASSWORD` | – | **Krävs.** Husets gemensamma lösenord |
 | `BASE_URL` | `http://localhost:8080` | Adressen som hamnar i botens meddelanden och kalenderlänkar |
 | `ADMIN_PASSWORD` | tom | Låser upp `/admin`. Tom = ingen adminvy |
+| `TEST_PASSWORD` | tom | Testinloggning: bokar som husets lösenord och ser dessutom det som inte öppnat än (`opens`). Tom = avstängd |
 | `SESSION_SECRET` | härleds | Signerar sessionskakor |
 | `SESSION_DAYS` | `30` | Hur länge en inloggning håller |
 | `CONFIG_PATH` | `/config.yaml` | Var resursfilen ligger |

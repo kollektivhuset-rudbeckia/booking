@@ -31,6 +31,8 @@ categories:
     link_text: "#cykelpoolen"
   - id: gastrum
     name: Gästrum
+  - id: lokaler
+    name: Lokaler
 resources:
   - id: ellastcykel
     category: cyklar
@@ -84,6 +86,29 @@ resources:
     enabled: false
     booking:
       mode: hours
+  - id: takrum
+    category: lokaler
+    name: Takrummet
+    location: Takplanet
+    opens: "2027-01-01"
+    booking:
+      mode: hours
+      durations: [1, 2, 4]
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "23:00"
+      max_advance_days: 90
+  - id: gastrum-hoger
+    category: gastrum
+    name: Gästrum höger
+    location: Markplan
+    instructions: Städa rummet efter dig.
+    opens: "2027-01-01"
+    booking:
+      mode: days
+      min_days: 1
+      max_days: 7
+      max_advance_days: 90
 `
 
 // harness is a fully wired server with a frozen clock, so tests can talk about
@@ -133,7 +158,8 @@ func newHarnessAllowing(t *testing.T, allow ...string) *harness {
 		},
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	guard := auth.New("husets-losenord", "admin-losenord", []byte("secret-for-tests"), time.Hour, false)
+	guard := auth.New("husets-losenord", "admin-losenord", []byte("secret-for-tests"), time.Hour, false).
+		WithTester("test-losenord")
 	bot := mattermost.New(rt.Mattermost.URL, rt.Mattermost.Token, log)
 	srv, err := New(cfg, rt, st, guard, bot, log)
 	if err != nil {

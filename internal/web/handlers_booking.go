@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Server) handleCreateBooking(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok || !res.Active() {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink")
 		return
@@ -273,29 +273,57 @@ func (s *Server) handleMyBookings(w http.ResponseWriter, r *http.Request, v *vie
 	s.render(w, r, http.StatusOK, "mine.html", v)
 }
 
-// handleResourceFeed publishes a resource's upcoming bookings as an .ics feed,
-// so the house calendar can subscribe to it.
-func (s *Server) handleResourceFeed(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+// handleResourceFeed publishes a resource's bookings as an .ics feed, so a
+// calendar can subscribe to it or import it.
+func (s *Server) handleResourceFeed(w http.ResponseWriter, r *http.Request) {
+	preview, ok := s.feedAccess(w, r)
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
-	now := s.now()
-	list, err := s.store.InRange(r.Context(), res.ID, now.AddDate(0, 0, -90), now.AddDate(1, 0, 0))
-	if err != nil {
-		http.Error(w, "could not read the bookings", http.StatusInternalServerError)
+	res, ok := s.cfg.Resource(r.PathValue("id"))
+	if !ok || !s.opened(preview, res) {
+		http.NotFound(w, r)
 		return
 	}
 	// A feed is subscribed to by a calendar, not read by a browser, so it is
 	// written in the deployment's own language rather than a reader's.
 	lang := s.defaultLang()
+	s.writeFeed(w, r, s.cfg.Site.Title+" – "+res.NameFor(string(lang)), res.ID, preview)
+}
+
+// handleHouseFeed is every resource's bookings in one calendar: the whole
+// house at a glance, in whatever calendar application somebody already uses.
+func (s *Server) handleHouseFeed(w http.ResponseWriter, r *http.Request) {
+	preview, ok := s.feedAccess(w, r)
+	if !ok {
+		return
+	}
+	s.writeFeed(w, r, s.cfg.Site.Title, "", preview)
+}
+
+// writeFeed renders the bookings of one resource, or of all of them when
+// resourceID is empty, from three months back to a year ahead.
+func (s *Server) writeFeed(w http.ResponseWriter, r *http.Request, name, resourceID string, preview bool) {
+	now := s.now()
+	list, err := s.store.InRange(r.Context(), resourceID, now.AddDate(0, 0, -90), now.AddDate(1, 0, 0))
+	if err != nil {
+		http.Error(w, "could not read the bookings", http.StatusInternalServerError)
+		return
+	}
+	lang := s.defaultLang()
 	events := make([]ical.Event, 0, len(list))
 	for _, b := range list {
+		res, ok := s.cfg.Resource(b.ResourceID)
+		if !ok || !s.opened(preview, res) {
+			// Something since removed from the configuration, or not yet
+			// opened to whoever holds this address.
+			continue
+		}
 		events = append(events, s.event(b, res, lang))
 	}
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-	w.Write(ical.Calendar(s.cfg.Site.Title+" – "+res.NameFor(string(lang)), events))
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.Write(ical.Calendar(name, events))
 }
 
 // event renders a booking as a calendar event, in the language of whoever the

@@ -77,7 +77,7 @@ type dayPage struct {
 }
 
 func (s *Server) handleResource(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok || !res.Active() {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink.home")
 		return
@@ -96,7 +96,7 @@ func (s *Server) handleResource(w http.ResponseWriter, r *http.Request, v *view)
 // it now" and "book it three days out" are not the same decision, and the
 // button says the first.
 func (s *Server) handleQuickBook(w http.ResponseWriter, r *http.Request, v *view) {
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.lookup(v.Role, r.PathValue("id"))
 	if !ok || !res.Active() {
 		s.errorPage(w, r, http.StatusNotFound, "error.noresource", "error.checklink.home")
 		return

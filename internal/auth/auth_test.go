@@ -159,3 +159,33 @@ func TestRoleHelpers(t *testing.T) {
 		t.Error("LoggedIn() is wrong")
 	}
 }
+
+func TestTheTestPasswordIsItsOwnRole(t *testing.T) {
+	g := New("husets-losenord", "admin-losenord", []byte("test-secret-32-bytes-long-------"), time.Hour, false)
+	if g.Check("test-losenord") != RoleNone {
+		t.Fatal("without a test password nothing but the house passwords may log in")
+	}
+	g.WithTester("test-losenord")
+	role := g.Check("test-losenord")
+	if role != RoleTester || !role.LoggedIn() || !role.Preview() || role.Admin() {
+		t.Fatalf("test password gave role %q", role)
+	}
+	if g.Check("husets-losenord").Preview() || g.Check("admin-losenord").Preview() {
+		t.Error("only the test login previews")
+	}
+
+	rec := httptest.NewRecorder()
+	g.Issue(rec, role)
+	req := httptest.NewRequest("GET", "/", nil)
+	for _, c := range rec.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	if got := g.Role(req); got != RoleTester {
+		t.Errorf("session role = %q, want tester", got)
+	}
+	// Taking the password away ends the sessions it started.
+	g.WithTester("")
+	if got := g.Role(req); got != RoleNone {
+		t.Errorf("session survived the test password being removed: %q", got)
+	}
+}

@@ -31,18 +31,32 @@ categories:
     link: https://chat.rudbeckia.nu/rudbeckia/channels/cykelpoolen
     link_text: "#cykelpoolen i Mattermost"
     link_text_en: "#cykelpoolen in Mattermost"
-  # - id: gastrum
-  #   name: Gästrum
-  #   name_en: Guest rooms
-  #   emoji: 🛏️
-  #   description: Tre gästrum för dina besökare. Du städar efter dig.
-  #   description_en: Three guest rooms for your visitors. You clean up after yourself.
-  # - id: lokaler
-  #   name: Lokaler
-  #   name_en: Rooms
-  #   emoji: 🏠
-  #   description: Gemensamma utrymmen som går att boka för fest, möte eller projekt.
-  #   description_en: Shared spaces to book for a party, a meeting or a project.
+  # Gästrummen och lokalerna har en öppningsdag (opens) på varje resurs
+  # längre ner. Fram till dess syns de bara för den som loggar in med
+  # testlösenordet (TEST_PASSWORD), och en kategori utan synliga resurser
+  # visas inte alls.
+  - id: gastrum
+    name: Gästrum
+    name_en: Guest rooms
+    emoji: 🛏️
+    description: >-
+      Tre gästrum för släkt och vänner på besök. Boka med rimlig
+      framförhållning och inte fler nätter än du behöver. Inför storhelger
+      samordnas önskemålen i huset ungefär tre månader innan.
+    description_en: >-
+      Three guest rooms for visiting family and friends. Book in reasonable
+      time and no more nights than you need. Before the big holidays the house
+      coordinates everybody's wishes about three months ahead.
+  - id: lokaler
+    name: Lokaler
+    name_en: Rooms
+    emoji: 🏠
+    description: >-
+      Gemensamma rum som går att boka. Skriv i meddelandet om du vill ha
+      rummet för dig själv – annars är grannarna välkomna in.
+    description_en: >-
+      Shared rooms you can book. Say in the message if you want the room to
+      yourself — otherwise the neighbours are welcome in.
 
 resources:
   # ---------------------------------------------------------------- Cyklar --
@@ -133,81 +147,238 @@ resources:
       # trasig eller borta.
       caretakers: [simm, gabriel]
 
-  # # --------------------------------------------------------------- Gästrum --
-  # - id: gastrum-1
-  #   category: gastrum
-  #   name: Gästrum 1
-  #   emoji: 🛏️
-  #   description: Större rummet på markplan intill lekrummet. Dubbelsäng 2x90 plus loft med 140-säng.
-  #   location: Markplan, intill lekrummet
-  #   instructions: >-
-  #     Din gäst (eller du som bokar) städar rummet och badrummet. Städvagnen står
-  #     i badrummet. Extranycklar finns i 1403 i nödfall.
-  #   info_url: https://rudbeckia.nu/huset/gastrummen/
-  #   booking:
-  #     mode: days
-  #     min_days: 1
-  #     max_days: 7
-  #     check_in: "15:00"
-  #     check_out: "12:00"
-  #     max_advance_days: 90
-  #     max_active_per_user: 2
+  # --------------------------------------------------------------- Gästrum --
+  # opens är första dagen huset bokar resursen här. Innan dess syns den bara
+  # för testinloggningen, som kan boka den precis som om dagen redan kommit.
+  # Ta bort raden (eller låt datumet passera) så är den öppen för alla.
+  - id: gastrum-vanster
+    category: gastrum
+    name: Gästrum vänster
+    name_en: Guest room, left
+    emoji: 🛏️
+    opens: "2027-01-01"
+    description: >-
+      Det vänstra gästrummet på markplan. Dubbelsäng 2x90 och ett loft med
+      140-säng.
+    description_en: >-
+      The left-hand guest room on the ground floor. A 2x90 double bed and a
+      loft with a 140 bed.
+    location: Markplan, intill lekrummet
+    location_en: Ground floor, next to the playroom
+    instructions: >-
+      Din gäst (eller du som bokar) städar rummet och badrummet och återställer
+      minst till samma nivå som tidigare, senast kl. 15 avresedagen. Det gäller
+      även märkta varor i kylen. Städvagnen står i badrummet. Du som bokat är
+      med din gäst i köket när hen lagar mat. Kommer nyckeln bort finns
+      extranycklar i 1403 i nödfall.
+    instructions_en: >-
+      Your guest (or you who book) cleans the room and the bathroom and leaves
+      them at least as tidy as before, by 15:00 on the day of departure. That
+      includes labelled food in the fridge. The cleaning trolley is in the
+      bathroom. You who booked are with your guest in the kitchen when they
+      cook. If the key goes missing there are spare keys in 1403 for
+      emergencies.
+    info_url: https://rudbeckia.nu/huset/gastrummen/
+    booking:
+      mode: days
+      min_days: 1
+      # Gästrumspolicyn sätter ingen längsta vistelse, bara att den som
+      # stannar längre än 14 dagar får boka ett enda rum.
+      max_days: 30
+      # Städat senast 15 avresedagen (husmötet 2026-09-06), och nästa gäst
+      # kan flytta in samma tid.
+      check_in: "15:00"
+      check_out: "15:00"
+      # Storhelger samordnas ungefär tre månader innan.
+      max_advance_days: 90
 
-  # - id: gastrum-2
-  #   category: gastrum
-  #   name: Gästrum 2
-  #   emoji: 🛏️
-  #   description: Rummet på markplan med våningssäng, 140-säng nedtill och 90-säng ovanpå.
-  #   location: Markplan, intill lekrummet
-  #   instructions: >-
-  #     Din gäst (eller du som bokar) städar rummet och badrummet. Städvagnen står
-  #     i badrummet.
-  #   info_url: https://rudbeckia.nu/huset/gastrummen/
-  #   booking:
-  #     mode: days
-  #     min_days: 1
-  #     max_days: 7
-  #     check_in: "15:00"
-  #     check_out: "12:00"
-  #     max_advance_days: 90
-  #     max_active_per_user: 2
+  - id: gastrum-hoger
+    category: gastrum
+    name: Gästrum höger
+    name_en: Guest room, right
+    emoji: 🛏️
+    opens: "2027-01-01"
+    description: >-
+      Det högra gästrummet på markplan. Våningssäng med 140-säng nedtill och
+      90-säng ovanpå.
+    description_en: >-
+      The right-hand guest room on the ground floor. A bunk bed with a 140 bed
+      below and a 90 bed on top.
+    location: Markplan, intill lekrummet
+    location_en: Ground floor, next to the playroom
+    instructions: >-
+      Din gäst (eller du som bokar) städar rummet och badrummet och återställer
+      minst till samma nivå som tidigare, senast kl. 15 avresedagen. Det gäller
+      även märkta varor i kylen. Städvagnen står i badrummet. Du som bokat är
+      med din gäst i köket när hen lagar mat. Kommer nyckeln bort finns
+      extranycklar i 1403 i nödfall.
+    instructions_en: >-
+      Your guest (or you who book) cleans the room and the bathroom and leaves
+      them at least as tidy as before, by 15:00 on the day of departure. That
+      includes labelled food in the fridge. The cleaning trolley is in the
+      bathroom. You who booked are with your guest in the kitchen when they
+      cook. If the key goes missing there are spare keys in 1403 for
+      emergencies.
+    info_url: https://rudbeckia.nu/huset/gastrummen/
+    booking:
+      mode: days
+      min_days: 1
+      # Gästrumspolicyn sätter ingen längsta vistelse, bara att den som
+      # stannar längre än 14 dagar får boka ett enda rum.
+      max_days: 30
+      # Städat senast 15 avresedagen (husmötet 2026-09-06), och nästa gäst
+      # kan flytta in samma tid.
+      check_in: "15:00"
+      check_out: "15:00"
+      # Storhelger samordnas ungefär tre månader innan.
+      max_advance_days: 90
 
-  # - id: overnattningsrum
-  #   category: gastrum
-  #   name: Övernattningsrummet
-  #   emoji: 🌙
-  #   description: Litet övernattningsrum på plan 6 intill hissen.
-  #   location: Plan 6, intill hissen
-  #   booking:
-  #     mode: days
-  #     min_days: 1
-  #     max_days: 4
-  #     check_in: "15:00"
-  #     check_out: "12:00"
-  #     max_advance_days: 90
-  #     max_active_per_user: 1
+  - id: gastrum-van-6
+    category: gastrum
+    name: Gästrum vån 6
+    name_en: Guest room, floor 6
+    emoji: 🌙
+    opens: "2027-01-01"
+    description: >-
+      Litet övernattningsrum på plan 6 intill hissen. Välj det här i första
+      hand när din gäst kommer ensam.
+    description_en: >-
+      A small overnight room on floor 6, next to the lift. Pick this one first
+      when your guest comes alone.
+    location: Plan 6, intill hissen
+    location_en: Floor 6, next to the lift
+    instructions: >-
+      Din gäst (eller du som bokar) städar rummet och återställer minst till
+      samma nivå som tidigare, senast kl. 15 avresedagen. Det gäller även
+      märkta varor i kylen. Du som bokat är med din gäst i köket när hen lagar
+      mat.
+    instructions_en: >-
+      Your guest (or you who book) cleans the room and leaves it at least as
+      tidy as before, by 15:00 on the day of departure. That includes labelled
+      food in the fridge. You who booked are with your guest in the kitchen
+      when they cook.
+    info_url: https://rudbeckia.nu/huset/gastrummen/
+    booking:
+      mode: days
+      min_days: 1
+      # Gästrumspolicyn sätter ingen längsta vistelse, bara att den som
+      # stannar längre än 14 dagar får boka ett enda rum.
+      max_days: 30
+      # Städat senast 15 avresedagen (husmötet 2026-09-06), och nästa gäst
+      # kan flytta in samma tid.
+      check_in: "15:00"
+      check_out: "15:00"
+      # Storhelger samordnas ungefär tre månader innan.
+      max_advance_days: 90
 
-  # # --------------------------------------------------------------- Lokaler --
-  # # Slå på de här när huset bestämt att de ska bokas digitalt.
-  # - id: matsalen
-  #   category: lokaler
-  #   name: Matsalen
-  #   emoji: 🍽️
-  #   enabled: false
-  #   description: Husets stora matsal. Bokas för fest, möte eller större middag.
-  #   location: Markplan
-  #   instructions: Kolla först att matlaget inte behöver salen samma kväll.
-  #   info_url: https://rudbeckia.nu/huset/matsalen/
-  #   booking:
-  #     mode: hours
-  #     durations: [2, 4, 8]
-  #     slot_step_minutes: 60
-  #     buffer_minutes: 60
-  #     open_from: "08:00"
-  #     open_to: "23:00"
-  #     max_advance_days: 120
-  #     max_active_per_user: 3
+  # --------------------------------------------------------------- Lokaler --
+  - id: kok-matsal
+    category: lokaler
+    name: Kök & matsal
+    name_en: Kitchen & dining room
+    emoji: 🍽️
+    opens: "2027-01-01"
+    description: >-
+      Storköket och matsalen på entréplanet. Bokas för fest, möte eller större
+      middag.
+    description_en: >-
+      The big kitchen and the dining room on the entrance floor. Book them for
+      a party, a meeting or a larger dinner.
+    location: Entréplanet
+    location_en: The entrance floor
+    instructions: >-
+      Matlagen lagar mat här tisdagar och torsdagar – kolla att din bokning
+      inte krockar med dem. Skriv i meddelandet om du vill ha rummen för dig
+      själv, annars har grannarna tillträde. Att gå igenom matsalen är alltid
+      tillåtet. Följ scout-regeln och lämna kök och matsal minst lika rena som
+      du hittade dem.
+    instructions_en: >-
+      The cooking teams cook here on Tuesdays and Thursdays — check that your
+      booking does not clash with them. Say in the message if you want the rooms
+      to yourself, otherwise the neighbours may come in. Walking through the
+      dining room is always allowed. Leave the kitchen and the dining room at
+      least as clean as you found them.
+    info_url: https://rudbeckia.nu/huset/matsalen/
+    booking:
+      mode: hours
+      durations: [1, 2, 4, 8]
+      custom_duration: true
+      min_duration_minutes: 60
+      # Hela öppettiden, 08:00–23:00.
+      max_duration_minutes: 900
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "23:00"
+      max_advance_days: 90
+      max_active_per_user: 3
 
+  - id: vardagsrum
+    category: lokaler
+    name: Vardagsrum
+    name_en: Living room
+    emoji: 🛋️
+    opens: "2027-01-01"
+    description: >-
+      Vardagsrummet på entréplanet, för möten, workshops, biokvällar och
+      brädspel. Rymmer ungefär trettio sittande.
+    description_en: >-
+      The living room on the entrance floor, for meetings, workshops, film
+      nights and board games. Seats about thirty.
+    location: Entréplanet
+    location_en: The entrance floor
+    instructions: >-
+      Skriv i meddelandet om du vill ha rummet för dig själv, annars har
+      grannarna tillträde. Lämna rummet som du fann det.
+    instructions_en: >-
+      Say in the message if you want the room to yourself, otherwise the
+      neighbours may come in. Leave the room as you found it.
+    info_url: https://rudbeckia.nu/huset/vardagsrummet/
+    booking:
+      mode: hours
+      durations: [1, 2, 4, 8]
+      custom_duration: true
+      min_duration_minutes: 60
+      max_duration_minutes: 900
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "23:00"
+      max_advance_days: 90
+      max_active_per_user: 3
+
+  - id: takrum
+    category: lokaler
+    name: Takrum
+    name_en: Roof room
+    emoji: 🌇
+    opens: "2027-01-01"
+    description: Rummet uppe vid takterrassen. Terrassen själv går inte att boka.
+    description_en: The room up by the roof terrace. The terrace itself cannot be booked.
+    location: Takplanet, vid takterrassen
+    location_en: The top floor, by the roof terrace
+    instructions: >-
+      Skriv i meddelandet om du vill ha rummet för dig själv, annars har
+      grannarna tillträde. Att gå igenom takrummet är alltid tillåtet, och
+      takterrassen ingår inte i bokningen. Lämna rummet som du fann det, och
+      plocka in grillen om du använt den.
+    instructions_en: >-
+      Say in the message if you want the room to yourself, otherwise the
+      neighbours may come in. Walking through the roof room is always allowed,
+      and the roof terrace is not part of the booking. Leave the room as you
+      found it, and bring the barbecue back in if you used it.
+    info_url: https://rudbeckia.nu/huset/takterassen/
+    booking:
+      mode: hours
+      durations: [1, 2, 4, 8]
+      custom_duration: true
+      min_duration_minutes: 60
+      max_duration_minutes: 900
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "23:00"
+      max_advance_days: 90
+      max_active_per_user: 3
+
+  # Slå på den här när huset bestämt att den ska bokas digitalt.
   # - id: snickarverkstaden
   #   category: lokaler
   #   name: Snickarverkstaden
