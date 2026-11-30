@@ -48,3 +48,19 @@
 	<a class="button ghost" href="/resurs/{{.Data.Resource.ID}}">{{t "cancel"}}</a>
 </div>
 {{end}}
+
+{{/* What can be booked, as a list to choose from. Takes the groups from
+     Server.picks. */}}
+{{define "bookpicker"}}
+{{range .}}
+<h3 class="pick-group">{{with .Category.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{with catName .Category}}{{.}}{{else}}{{t "index.other"}}{{end}}</h3>
+<ul class="pick-list">
+	{{range .Picks}}
+	<li><a href="{{.Link}}" data-pick="{{.Type}}">
+		{{with .Resource.Emoji}}<span class="pick-emoji" aria-hidden="true">{{.}}</span>{{end}}
+		<span><strong>{{resName .Resource}}</strong>{{with resLocation .Resource}}<small>{{.}}</small>{{end}}</span>
+	</a></li>
+	{{end}}
+</ul>
+{{end}}
+{{end}}

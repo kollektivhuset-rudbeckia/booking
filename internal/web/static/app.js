@@ -21,6 +21,44 @@
 		});
 	}
 
+	// --- Filters that apply themselves ---------------------------------------
+	// Choosing in a select is the whole decision, so the form goes straight
+	// away and its button, which is there for when this script is not, hides.
+	document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
+		form.querySelectorAll('select').forEach(function (select) {
+			select.addEventListener('change', function () { form.submit(); });
+		});
+		form.querySelectorAll('[data-autosubmit-hide]').forEach(function (button) {
+			button.hidden = true;
+		});
+	});
+
+	// --- Booking from the calendar -------------------------------------------
+	// A click on a day means "book something here". When the page carries a
+	// chooser, it opens on the spot for that day; when it does not, there is
+	// only one thing to book and the link already leads straight to it.
+	var chooser = document.getElementById('cal-new');
+	if (chooser && typeof chooser.showModal === 'function') {
+		document.querySelectorAll('a.bigcal-add').forEach(function (add) {
+			add.addEventListener('click', function (event) {
+				if (event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+				event.preventDefault();
+				var date = add.getAttribute('data-date');
+				var label = chooser.querySelector('[data-pick-label]');
+				if (label) { label.textContent = add.getAttribute('data-label'); }
+				chooser.querySelectorAll('a[data-pick]').forEach(function (pick) {
+					pick.setAttribute('href', '/kalender/ny?datum=' + encodeURIComponent(date) +
+						'&typ=' + encodeURIComponent(pick.getAttribute('data-pick')));
+				});
+				chooser.showModal();
+			});
+		});
+		// A click on the dimmed page around the chooser closes it.
+		chooser.addEventListener('click', function (event) {
+			if (event.target === chooser) { chooser.close(); }
+		});
+	}
+
 	// --- Confirm before destructive submits ---------------------------------
 	document.querySelectorAll('form[data-confirm]').forEach(function (form) {
 		form.addEventListener('submit', function (event) {

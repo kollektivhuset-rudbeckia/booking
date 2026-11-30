@@ -1,0 +1,98 @@
+{{define "content"}}
+{{$p := .Data}}
+<header class="resource-head">
+	<h1>{{t "nav.calendar"}}</h1>
+	<p class="lede">{{t "calendar.lede"}}</p>
+</header>
+
+<section class="panel bigcal{{if eq $p.View "vecka"}} is-week{{end}}">
+	<div class="bigcal-bar">
+		<div class="bigcal-nav">
+			<a class="button small" href="{{$p.Today}}">{{t "calendar.today"}}</a>
+			<a class="button small" href="{{$p.Prev}}" rel="prev" aria-label="{{t "calendar.prev"}}">‹</a>
+			<a class="button small" href="{{$p.Next}}" rel="next" aria-label="{{t "calendar.next"}}">›</a>
+			<h2>{{$p.Heading}}</h2>
+		</div>
+		<div class="bigcal-views" role="group" aria-label="{{t "calendar.view"}}">
+			<a class="button small{{if eq $p.View "manad"}} primary{{end}}" href="{{$p.MonthLink}}" {{if eq $p.View "manad"}}aria-current="true"{{end}}>{{t "calendar.month"}}</a>
+			<a class="button small{{if eq $p.View "vecka"}} primary{{end}}" href="{{$p.WeekLink}}" {{if eq $p.View "vecka"}}aria-current="true"{{end}}>{{t "calendar.week"}}</a>
+		</div>
+	</div>
+
+	<form method="get" action="/kalender" class="filter-form" data-autosubmit>
+		{{if eq $p.View "vecka"}}<input type="hidden" name="vy" value="vecka">{{end}}
+		<input type="hidden" name="datum" value="{{$p.Date}}">
+		<div class="field">
+			<label for="typ">{{t "calendar.type"}}</label>
+			<select id="typ" name="typ">
+				{{range $p.Types}}
+				<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{if .Indent}}&nbsp;&nbsp;&nbsp;{{end}}{{.Label}}</option>
+				{{end}}
+			</select>
+		</div>
+		<div class="field">
+			<label for="vem">{{t "calendar.who"}}</label>
+			<select id="vem" name="vem">
+				{{range $p.Bookers}}
+				<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+				{{end}}
+			</select>
+		</div>
+		<div class="filter-actions">
+			<button type="submit" class="button" data-autosubmit-hide>{{t "show"}}</button>
+			{{if $p.Filtered}}<a class="button ghost" href="{{$p.Clear}}">{{t "calendar.clear"}}</a>{{end}}
+		</div>
+		<span class="muted small bigcal-count">{{count "booking" $p.Count}}</span>
+	</form>
+
+	<div class="bigcal-grid" role="table" aria-label="{{$p.Heading}}">
+		<div class="bigcal-weekdays" role="row">
+			{{range $p.Weekdays}}<span role="columnheader">{{weekdayShort .}}</span>{{end}}
+		</div>
+		{{range $p.Weeks}}
+		<div class="bigcal-week" role="row">
+			{{range .}}
+			<div class="bigcal-day{{if .Outside}} is-outside{{end}}{{if .Today}} is-today{{end}}{{if not .Events}} is-empty{{end}}" role="cell">
+				{{if .Add}}<a class="bigcal-add" href="{{.Add}}" data-date="{{isoDate .Date}}" data-label="{{t "calendar.new.lede" (dateLongYear .Date)}}"
+				   title="{{t "calendar.add" (dateLong .Date)}}"><span class="visually-hidden">{{t "calendar.add" (dateLong .Date)}}</span></a>{{end}}
+				<a class="bigcal-date" href="{{.Link}}" title="{{titleCase (dateLongYear .Date)}}">
+					<span class="bigcal-weekday">{{weekday .Date}}</span>
+					<span class="bigcal-num">{{.Date.Day}}</span>{{if eq .Date.Day 1}} <span class="bigcal-month">{{month .Date}}</span>{{end}}
+				</a>
+				{{range .Events}}
+				<a class="bigcal-event cal-c{{.Color}}{{if .Block}} is-block{{end}}{{if .FromBefore}} from-before{{end}}{{if .GoesOn}} goes-on{{end}}"
+				   href="/bokning/{{.ID}}" title="{{.Title}}">
+					{{if .Time}}<span class="bigcal-time">{{.Time}}</span>{{else if or .FromBefore .GoesOn}}<span class="bigcal-time" aria-hidden="true">&nbsp;</span>{{end}}
+					<span class="bigcal-what">{{with .Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{.What}}</span>
+					<span class="bigcal-who">{{.Who}}</span>
+				</a>
+				{{end}}
+				{{if .More}}<a class="bigcal-more" href="{{.Link}}">{{t "calendar.more" .More}}</a>{{end}}
+			</div>
+			{{end}}
+		</div>
+		{{end}}
+	</div>
+
+	<ul class="bigcal-legend" aria-label="{{t "calendar.legend"}}">
+		{{range $p.Legend}}
+		<li><a class="bigcal-key cal-c{{.Color}}{{if not .Selected}} is-off{{end}}" href="{{.Link}}">{{with .Resource.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{resName .Resource}}</a></li>
+		{{end}}
+	</ul>
+</section>
+
+{{if $p.Picker}}
+<dialog class="pick-dialog" id="cal-new" aria-labelledby="cal-new-title">
+	<form method="dialog" class="pick-close"><button type="submit" class="link-button">{{t "cancel"}}</button></form>
+	<h2 id="cal-new-title">{{t "calendar.new"}}</h2>
+	<p class="muted" data-pick-label></p>
+	{{template "bookpicker" $p.Picker}}
+</dialog>
+{{end}}
+
+<p class="muted small">
+	{{t "calendar.own"}}
+	<a href="{{$p.Feed}}">{{t "upcoming.subscribe"}} <small>.ics</small></a>
+</p>
+{{end}}
+{{template "base" .}}

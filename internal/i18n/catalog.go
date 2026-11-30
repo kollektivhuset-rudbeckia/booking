@@ -62,6 +62,27 @@ var catalog = map[string]entry{
 	"nav.mine":             {"Mina bokningar", "My bookings"},
 	"nav.admin":            {"Alla bokningar", "All bookings"},
 	"nav.stats":            {"Statistik", "Stats"},
+	"nav.calendar":         {"Kalender", "Calendar"},
+
+	// --- the calendar --------------------------------------------------------
+	"calendar.lede":      {"Allt som är bokat i huset. Klicka på en dag för att boka något, på en bokning för att se den, eller på ett datum för att se veckan.", "Everything that is booked in the house. Click a day to book something, a booking to see it, or a date to see its week."},
+	"calendar.add":       {"Boka %s", "Book %s"},
+	"calendar.new":       {"Ny bokning", "New booking"},
+	"calendar.new.lede":  {"Vad vill du boka %s?", "What would you like to book on %s?"},
+	"calendar.today":     {"Idag", "Today"},
+	"calendar.prev":      {"Föregående", "Previous"},
+	"calendar.next":      {"Nästa", "Next"},
+	"calendar.view":      {"Vy", "View"},
+	"calendar.month":     {"Månad", "Month"},
+	"calendar.week":      {"Vecka", "Week"},
+	"calendar.type":      {"Vad", "What"},
+	"calendar.who":       {"Bokat av", "Booked by"},
+	"calendar.alltypes":  {"Allt", "Everything"},
+	"calendar.everybody": {"Alla", "Everybody"},
+	"calendar.clear":     {"Rensa filter", "Clear filters"},
+	"calendar.more":      {"+%d till", "+%d more"},
+	"calendar.legend":    {"Färgförklaring", "Colour key"},
+	"calendar.own":       {"Vill du hellre ha bokningarna i din egen kalender?", "Would you rather have the bookings in your own calendar?"},
 
 	// --- login ---------------------------------------------------------------
 	"login.title":     {"Logga in", "Log in"},

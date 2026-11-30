@@ -738,3 +738,128 @@ label { font-size: .85rem; }
 .column-fill { display: block; width: 100%; background: var(--base-400); }
 .column-label, .column-count { font-size: .7rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .column-count { height: 1rem; line-height: 1rem; }
+
+/* ---------- The house calendar ---------- */
+/* One colour per resource. Each is a Flexoki hue; the chip mixes it into the
+   page background, so the same eight work on paper and on black. */
+.cal-c0 { --c: #d0a215; }
+.cal-c1 { --c: #4385be; }
+.cal-c2 { --c: #879a39; }
+.cal-c3 { --c: #ce5d97; }
+.cal-c4 { --c: #3aa99f; }
+.cal-c5 { --c: #da702c; }
+.cal-c6 { --c: #8b7ec8; }
+.cal-c7 { --c: #d14d41; }
+
+.bigcal-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.bigcal-nav, .bigcal-views { display: flex; align-items: center; gap: .4rem; }
+.bigcal-nav h2 { margin: 0 0 0 .5rem; font-size: 1.25rem; }
+.bigcal .filter-form { align-items: flex-end; }
+.bigcal-count { margin-left: auto; padding-bottom: .55rem; }
+
+.bigcal-grid { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--line); display: grid; gap: 1px; }
+.bigcal-weekdays, .bigcal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.bigcal-weekdays span {
+	background: var(--bg-soft); color: var(--text-faint); text-align: center;
+	font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; padding: .4rem 0;
+}
+.bigcal-day { background: var(--bg); min-height: 7.5rem; padding: .25rem 0 .35rem; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bigcal.is-week .bigcal-day { min-height: 18rem; }
+.bigcal-day.is-outside { background: var(--bg-soft); }
+.bigcal-day.is-outside .bigcal-date { color: var(--text-faint); }
+.bigcal-date { align-self: flex-start; margin: 0 .3rem .1rem; font-size: .8rem; color: var(--text-muted); text-decoration: none; border-radius: 999px; padding: .05rem .4rem; }
+.bigcal-date:hover { background: var(--bg-sunk); color: var(--text); }
+.bigcal-weekday { display: none; }
+.bigcal-day.is-today .bigcal-date { background: var(--accent); color: var(--paper); font-weight: 600; }
+:root[data-theme="dark"] .bigcal-day.is-today .bigcal-date { color: var(--black); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .bigcal-day.is-today .bigcal-date { color: var(--black); }
+}
+
+.bigcal-event {
+	display: block; margin: 0 .25rem; padding: .1rem .4rem; border-radius: var(--radius-sm);
+	border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 22%, var(--bg));
+	color: var(--text); text-decoration: none; font-size: .76rem; line-height: 1.35;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Two lines in the month: what and when on the first, who on the second. */
+.bigcal-who { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); }
+.bigcal-event:hover { background: color-mix(in srgb, var(--c) 38%, var(--bg)); }
+/* The pieces of a booking that runs over several days join into one bar. */
+.bigcal-event.from-before { margin-left: 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: calc(.4rem + 3px + .25rem); }
+.bigcal-event.goes-on { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bigcal-event.from-before, .bigcal-event.goes-on { background: color-mix(in srgb, var(--c) 34%, var(--bg)); }
+.bigcal-event.is-block { background: repeating-linear-gradient(135deg, var(--warn-bg) 0 6px, var(--bg) 6px 12px); border-left-color: var(--warn-text); }
+.bigcal-time { font-variant-numeric: tabular-nums; color: var(--text-muted); margin-right: .15rem; }
+.bigcal-what { font-weight: 600; }
+.bigcal.is-week .bigcal-event { white-space: normal; padding: .3rem .45rem; }
+.bigcal.is-week .bigcal-time, .bigcal.is-week .bigcal-what { display: block; }
+.bigcal.is-week .bigcal-who { color: var(--text); }
+.bigcal-more { margin: 0 .4rem; font-size: .74rem; color: var(--text-muted); }
+
+.bigcal-legend { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.bigcal-key {
+	display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem;
+	border: 1px solid color-mix(in srgb, var(--c) 55%, var(--bg));
+	background: color-mix(in srgb, var(--c) 22%, var(--bg)); color: var(--text); text-decoration: none;
+}
+.bigcal-key.is-off { background: none; border-color: var(--line); color: var(--text-faint); }
+.bigcal-key:hover { border-color: var(--c); }
+
+/* On a phone seven columns leave no room for words. The week becomes a list
+   of days; the month keeps its shape and shows each booking as a dot. */
+@media (max-width: 46rem) {
+	.bigcal.is-week .bigcal-weekdays { display: none; }
+	.bigcal.is-week .bigcal-week { grid-template-columns: 1fr; }
+	.bigcal.is-week .bigcal-day { min-height: 0; padding: .5rem 0 .6rem; }
+	.bigcal.is-week .bigcal-day.is-empty { opacity: .6; }
+	.bigcal.is-week .bigcal-weekday { display: inline; text-transform: capitalize; margin-right: .25rem; }
+	.bigcal:not(.is-week) .bigcal-day { min-height: 3.6rem; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 3px; padding: .2rem; }
+	.bigcal:not(.is-week) .bigcal-date { flex-basis: 100%; margin: 0; padding: 0 .25rem; }
+	.bigcal:not(.is-week) .bigcal-event,
+	.bigcal:not(.is-week) .bigcal-event.from-before,
+	.bigcal:not(.is-week) .bigcal-event.goes-on {
+		width: .6rem; height: .6rem; padding: 0; margin: 0; border: 0; border-radius: 50%;
+		background: var(--c); font-size: 0; flex: none;
+	}
+	.bigcal:not(.is-week) .bigcal-more { font-size: .65rem; margin: 0; }
+	.bigcal-month { display: none; }
+	.bigcal-count { margin-left: 0; }
+}
+/* In the week the pieces of a long booking keep one height, so they line up. */
+.bigcal.is-week .bigcal-event.from-before .bigcal-what,
+.bigcal.is-week .bigcal-event.goes-on .bigcal-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A day is a button for "book something here". The link fills the square
+   underneath everything else, so bookings and the date stay clickable. */
+.bigcal-day { position: relative; }
+.bigcal-add { position: absolute; inset: 0; z-index: 0; }
+.bigcal-add::after {
+	content: "+"; position: absolute; top: .2rem; right: .45rem;
+	color: var(--accent); font-weight: 600; opacity: 0; transition: opacity .1s;
+}
+.bigcal-add:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.bigcal-add:hover::after, .bigcal-add:focus-visible::after { opacity: 1; }
+.bigcal-date, .bigcal-event, .bigcal-more { position: relative; z-index: 1; }
+
+/* Choosing what to book: in the calendar's dialog and on its own page. */
+.pick-group { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin: 1.1rem 0 .4rem; }
+.pick-group:first-of-type { margin-top: 0; }
+.pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.pick-list a {
+	display: flex; align-items: center; gap: .6rem; padding: .55rem .75rem; height: 100%;
+	border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
+	color: var(--text); text-decoration: none;
+}
+.pick-list a:hover { border-color: var(--accent); }
+.pick-list small { display: block; color: var(--text-muted); font-size: .78rem; }
+.pick-emoji { font-size: 1.3rem; }
+.pick-dialog {
+	width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow: auto;
+	border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.4rem 1.5rem 1.5rem;
+	background: var(--bg-soft); color: var(--text); box-shadow: var(--shadow);
+}
+.pick-dialog::backdrop { background: rgb(16 15 15 / 45%); }
+.pick-dialog h2 { margin: 0 0 .15rem; font-size: 1.25rem; }
+.pick-dialog [data-pick-label] { margin: 0 0 1.1rem; }
+.pick-close { float: right; }

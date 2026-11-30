@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -85,7 +86,9 @@ type Client struct {
 	log     *slog.Logger
 
 	// self is the bot's own account, needed to open a direct channel. It is
-	// filled by Verify at startup.
+	// filled by Verify at startup, or by the first message if that was
+	// skipped — and two messages can be the first at once, hence the lock.
+	mu   sync.Mutex
 	self User
 }
 
@@ -106,7 +109,11 @@ func (c *Client) Enabled() bool { return c.baseURL != "" && c.token != "" }
 func (c *Client) BaseURL() string { return c.baseURL }
 
 // Bot returns the bot's own account, once Verify has run.
-func (c *Client) Bot() User { return c.self }
+func (c *Client) Bot() User {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.self
+}
 
 // Verify checks the token and remembers who the bot is. Callers should run it
 // at startup so a bad token is a loud failure rather than a silent one later.
@@ -118,7 +125,9 @@ func (c *Client) Verify(ctx context.Context) (User, error) {
 	if err := c.call(ctx, http.MethodGet, "/api/v4/users/me", nil, &u); err != nil {
 		return User{}, err
 	}
+	c.mu.Lock()
 	c.self = u
+	c.mu.Unlock()
 	return u, nil
 }
 
@@ -208,8 +217,10 @@ func (c *Client) DM(ctx context.Context, userID, message string, files ...File) 
 	if userID == "" {
 		return fmt.Errorf("no mattermost user id to send to")
 	}
-	if c.self.ID == "" {
-		if _, err := c.Verify(ctx); err != nil {
+	self := c.Bot()
+	if self.ID == "" {
+		var err error
+		if self, err = c.Verify(ctx); err != nil {
 			return fmt.Errorf("identify bot: %w", err)
 		}
 	}
@@ -220,7 +231,7 @@ func (c *Client) DM(ctx context.Context, userID, message string, files ...File) 
 		ID string `json:"id"`
 	}
 	if err := c.call(ctx, http.MethodPost, "/api/v4/channels/direct",
-		[]string{c.self.ID, userID}, &channel); err != nil {
+		[]string{self.ID, userID}, &channel); err != nil {
 		return fmt.Errorf("open direct channel: %w", err)
 	}
 

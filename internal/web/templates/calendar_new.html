@@ -1,0 +1,16 @@
+{{define "content"}}
+<nav class="crumbs">
+	<a href="{{.Data.Back}}">{{t "nav.calendar"}}</a> <span aria-hidden="true">/</span>
+	<span>{{t "calendar.new"}}</span>
+</nav>
+<div class="narrow">
+	<header class="resource-head">
+		<h1>{{t "calendar.new"}}</h1>
+		<p class="lede">{{t "calendar.new.lede" (dateLongYear .Data.Date)}}</p>
+	</header>
+	<section class="panel">
+		{{template "bookpicker" .Data.Groups}}
+	</section>
+</div>
+{{end}}
+{{template "base" .}}

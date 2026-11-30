@@ -309,6 +309,14 @@ vill ha kvar. I demoläget är allt öppet från början.
 
 ### Bokningarna som kalender
 
+Under **Kalender** i menyn ligger husets egen kalender: alla bokningar på en
+månad eller en vecka, med en färg per resurs. Den filtreras på vad som är
+bokat (en hel kategori eller en enskild resurs) och på vem som bokat, och ett
+klick på en bokning öppnar den. Sidan ritas av bokningssystemet självt ur dess
+egen databas — ingenting hämtas från någon annans kalendertjänst.
+
+Vill man hellre ha bokningarna i sitt eget kalenderprogram finns de som flöde.
+
 Längst ner på startsidan står adressen till en kalender med allt som är bokat
 i huset, och varje resurs har en egen under **Kommande bokningar**. Klistra in
 adressen som prenumeration i Google Kalender, Apple Kalender eller Outlook så
