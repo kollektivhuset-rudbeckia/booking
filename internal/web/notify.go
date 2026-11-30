@@ -70,6 +70,9 @@ func (s *Server) notifyCreated(b store.Booking, res config.Resource) {
 	if instructions := res.InstructionsFor(l); instructions != "" {
 		fmt.Fprintf(&m, "> %s\n\n", strings.ReplaceAll(strings.TrimSpace(instructions), "\n", "\n> "))
 	}
+	if res.HasGuide() {
+		fmt.Fprintf(&m, "%s\n\n", i18n.T(lang, "dm.guide", s.guideTitle(lang, res), s.rt.BaseURL+"/guider/"+res.ID))
+	}
 	fmt.Fprintf(&m, "%s\n", i18n.T(lang, "dm.links", link, ical.GoogleLink(ev)))
 	fmt.Fprintf(&m, "%s\n", i18n.T(lang, "dm.attachment"))
 
@@ -77,6 +80,43 @@ func (s *Server) notifyCreated(b store.Booking, res config.Resource) {
 		Filename: ical.Filename(res.ID, b.Start.In(loc)),
 		Data:     ical.Calendar(res.NameFor(l), []ical.Event{ev}),
 	})
+	s.notifyCaretakers(b, res, "dm.caretaker.booked")
+}
+
+// notifyCaretakers tells the people who look after a resource that somebody
+// booked or cancelled it, when the resource asks for that. They hold the key
+// to the cabinet, so a booking they never heard of is a tool nobody can get
+// at. A caretaker is not told about their own bookings.
+func (s *Server) notifyCaretakers(b store.Booking, res config.Resource, key string) {
+	if !res.Rules.NotifyCaretakers || b.IsBlock() || !s.mm.Enabled() {
+		return
+	}
+	loc := s.cfg.Location()
+	for _, username := range res.Rules.Caretakers {
+		if username == b.MMUsername {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), notifyTimeout)
+		who, err := s.mm.ByUsername(ctx, username)
+		if err != nil {
+			cancel()
+			s.log.Error("look up caretaker", "resource", res.ID, "caretaker", username, "err", err)
+			continue
+		}
+		lang := s.memberLang(who)
+		when := i18n.Interval(lang, b.Start.In(loc), b.End.In(loc))
+		msg := i18n.T(lang, key, b.Name, "@"+b.MMUsername, res.NameFor(string(lang)), cell(when))
+		if b.Note != "" {
+			msg += "\n\n> " + strings.ReplaceAll(b.Note, "\n", "\n> ")
+		}
+		msg += "\n\n" + i18n.T(lang, "dm.caretaker.link", s.rt.BaseURL+"/bokning/"+b.ID) + "\n"
+		if err := s.mm.DM(ctx, who.ID, msg); err != nil {
+			s.log.Error("notify caretaker", "booking", b.ID, "caretaker", username, "err", err)
+		} else {
+			s.log.Info("notified caretaker", "booking", b.ID, "caretaker", username)
+		}
+		cancel()
+	}
 }
 
 // notifyCancelled tells the member their booking is gone and hands their
@@ -100,6 +140,7 @@ func (s *Server) notifyCancelled(b store.Booking, res config.Resource) {
 		Filename: ical.Filename(res.ID, b.Start.In(loc)),
 		Data:     ical.Calendar(res.NameFor(l), []ical.Event{ev}),
 	})
+	s.notifyCaretakers(b, res, "dm.caretaker.cancelled")
 }
 
 // notifyBumped tells a member their booking was cancelled by a maintenance

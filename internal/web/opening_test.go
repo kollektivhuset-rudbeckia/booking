@@ -139,15 +139,15 @@ func TestCalendarsSubscribeWithAKeyInsteadOfALogin(t *testing.T) {
 		t.Fatal("the two feed keys must differ")
 	}
 
-	// The start page hands out the address, key included.
-	body := h.do("GET", "/", nil, member).Body.String()
+	// The calendar page hands out the address, key included.
+	body := h.do("GET", "/kalender", nil, member).Body.String()
 	if !strings.Contains(body, "https://booking.rudbeckia.nu/kalender/alla.ics?k="+key) {
-		t.Error("the start page should show the house calendar's address")
+		t.Error("the calendar page should show the house calendar's address")
 	}
 	if strings.Contains(body, preview) {
 		t.Error("a member was handed the preview key")
 	}
-	if body := h.do("GET", "/", nil, tester).Body.String(); !strings.Contains(body, "alla.ics?k="+preview) {
+	if body := h.do("GET", "/kalender", nil, tester).Body.String(); !strings.Contains(body, "alla.ics?k="+preview) {
 		t.Error("the tester should be handed the preview address")
 	}
 

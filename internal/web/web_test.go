@@ -33,6 +33,10 @@ categories:
     name: Gästrum
   - id: lokaler
     name: Lokaler
+  - id: verktyg
+    name: Verktyg
+    description: Inlåsta i verktygsskåpet.
+    collapse: true
 resources:
   - id: ellastcykel
     category: cyklar
@@ -86,6 +90,36 @@ resources:
     enabled: false
     booking:
       mode: hours
+  - id: bultsax
+    category: verktyg
+    name: Bultsaxen
+    location: Verktygsskåpet
+    booking:
+      mode: hours
+      durations: [2, 4]
+      open_from: "08:00"
+      open_to: "20:00"
+      caretakers: [mikael.ostberg, cecilia.dahl]
+      notify_caretakers: true
+  - id: borrhammare
+    category: verktyg
+    name: Borrhammaren
+    booking:
+      mode: hours
+      durations: [2, 4]
+      open_from: "08:00"
+      open_to: "20:00"
+      caretakers: [mikael.ostberg]
+    guide:
+      steps:
+        - title: Hämta ut
+          title_en: Collect it
+          points: ["Koden är ${SKAP_KOD}.", "Okänt: ${SAKNAS}."]
+          points_en: ["The code is ${SKAP_KOD}."]
+          important: Använd hörselskydd.
+          images:
+            - {file: guides/elcykel-batteri.jpg, alt: Skåpet}
+        - title: Lämna tillbaka
   - id: takrum
     category: lokaler
     name: Takrummet
@@ -149,8 +183,9 @@ func newHarnessAllowing(t *testing.T, allow ...string) *harness {
 
 	chat := newFakeMattermost(t)
 	rt := config.Runtime{
-		BaseURL:    "https://booking.rudbeckia.nu",
-		TrustProxy: true,
+		GuideSecrets: map[string]string{"SKAP_KOD": "4711"},
+		BaseURL:      "https://booking.rudbeckia.nu",
+		TrustProxy:   true,
 		Mattermost: config.MattermostSettings{
 			URL:   chat.URL,
 			Token: "test-token",

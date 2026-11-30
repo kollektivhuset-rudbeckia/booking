@@ -57,6 +57,22 @@ categories:
     description_en: >-
       Shared rooms you can book. Say in the message if you want the room to
       yourself — otherwise the neighbours are welcome in.
+  # collapse: true visar kategorin som en enda ruta på startsidan. Rutan leder
+  # till en egen sida med allt som finns i den, så att startsidan inte fylls av
+  # ett kort per verktyg.
+  - id: verktyg
+    name: Verktyg
+    name_en: Tools
+    emoji: 🧰
+    collapse: true
+    description: >-
+      Föreningens verktyg står inlåsta i verktygsskåpet i snickarverkstaden.
+      Boka det du behöver, så får de verktygsansvariga som har nyckeln ett
+      meddelande och kan lämna ut det.
+    description_en: >-
+      The association's tools are locked in the tool cabinet in the workshop.
+      Book what you need, and the tool keepers who hold the key get a message
+      and can hand it over.
 
 resources:
   # ---------------------------------------------------------------- Cyklar --
@@ -83,6 +99,75 @@ resources:
       unplug the battery and take it with you. Say so in #cykelpoolen in
       Mattermost if something broke.
     info_url: https://rudbeckia.nu/huset/cykelrummet/
+    # Snabbstart, steg för steg. Bilderna ligger i internal/web/static/guides/.
+    # ${CARGO_LOCK_CODE} fylls i från miljövariabeln GUIDE_CARGO_LOCK_CODE, så
+    # att koden till låset inte står i den här filen (som är offentlig).
+    guide:
+      steps:
+        - title: Lås upp & kontrollera
+          title_en: Unlock & check
+          points:
+            - Sätt in batteriet vertikalt och lås fast det. Se till att batteriknappen står på ”on”.
+            - Kontrollera att kätting och kodlås ligger i lådan.
+            - Tänd lysena vid behov.
+          points_en:
+            - Slide the battery in vertically and lock it in place. Make sure the battery button is set to “on”.
+            - Check that the chain and the combination lock are in the box.
+            - Switch the lights on if you need them.
+          images:
+            - {file: guides/ellastcykel-batteri.jpg, alt: Batteriet skjuts in under pakethållaren, alt_en: The battery slides in under the rear rack}
+            - {file: guides/ellastcykel-batteriknapp.jpg, alt: Batteriknappen i läge on, alt_en: The battery button set to on}
+            - {file: guides/ellastcykel-baklyse.jpg, alt: Knappen till baklyset, alt_en: The rear light button}
+            - {file: guides/ellastcykel-framlyse.jpg, alt: Knappen till framlyset, alt_en: The front light button}
+        - title: Starta elassistansen
+          title_en: Start the electric assist
+          points:
+            - Håll in strömknappen på displayen i 2–3 sekunder tills skärmen tänds.
+            - Välj assistansnivå med + eller –.
+            - Justera sadelhöjden vid behov.
+          points_en:
+            - Hold the power button on the display for 2–3 seconds until the screen lights up.
+            - Choose the assist level with + or –.
+            - Adjust the saddle height if you need to.
+          images:
+            - {file: guides/ellastcykel-display.jpg, alt: Strömknappen och plus och minus på styret, alt_en: The power button and plus and minus on the handlebar}
+            - {file: guides/ellastcykel-sadel.jpg, alt: Snabbkopplingen för sadelhöjden, alt_en: The quick release for the saddle height}
+        - title: Innan du trampar iväg
+          title_en: Before you set off
+          points:
+            - "Lossa parkeringsbromsen: kläm in bromshandtaget till vänster ordentligt och klicka ur spärren med andra handen."
+          points_en:
+            - "Release the parking brake: squeeze the left brake lever firmly and click the catch out with your other hand."
+          important: "Trehjuliga lådcyklar är ostabila i svängar: sänk farten och flytta tyngdpunkten inåt i kurvan."
+          important_en: "Three-wheeled cargo bikes are unstable in turns: slow down and lean your weight into the curve."
+          images:
+            - {file: guides/ellastcykel-parkeringsbroms.jpg, alt: Spärren till parkeringsbromsen på vänster bromshandtag, alt_en: The parking brake catch on the left brake lever}
+        - title: Parkering och låsning
+          title_en: Parking and locking
+          points:
+            - Lägg i parkeringsbromsen direkt när du stannat.
+            - Stäng av displayen (håll in strömknappen).
+            - "Lås fast cykeln i en fast punkt med kättingen och kodlåset (${CARGO_LOCK_CODE} = upplåst), och lås ramlåset."
+          points_en:
+            - Put the parking brake on as soon as you have stopped.
+            - Switch the display off (hold the power button).
+            - "Lock the bike to something fixed with the chain and the combination lock (${CARGO_LOCK_CODE} = open), and lock the frame lock."
+          important: Ta med batteriet.
+          important_en: Take the battery with you.
+          images:
+            - {file: guides/ellastcykel-kodlas.jpg, alt: Kättingen och kodlåset, alt_en: The chain and the combination lock}
+        - title: Återlämning
+          title_en: Handing it back
+          points:
+            - Släck lysena.
+            - Öppna gummiluckan till laddporten och anslut den markerade laddaren. Häng tillbaka nyckeln.
+            - Kontrollera att dioden på laddklumpen lyser RÖTT – det betyder att batteriet laddas.
+          points_en:
+            - Switch the lights off.
+            - Open the rubber flap over the charging port and plug in the marked charger. Hang the key back.
+            - Check that the light on the charger is RED — that means the battery is charging.
+          images:
+            - {file: guides/ellastcykel-laddning.jpg, alt: "Hyllan i städrummet: laddare, nyckel och batteri", alt_en: "The shelf in the cleaning room: charger, key and battery"}
     booking:
       mode: hours
       # Snabbvalen som visas som knappar.
@@ -128,6 +213,57 @@ resources:
       unplug the battery and take it with you. Say so in #cykelpoolen in
       Mattermost if something broke.
     info_url: https://rudbeckia.nu/huset/cykelrummet/
+    guide:
+      steps:
+        - title: Lås upp & kontrollera
+          title_en: Unlock & check
+          points:
+            - Sätt in batteriet vertikalt tills det klickar till (du kan behöva skjuta till).
+            - Justera sadelhöjden med insexnyckel vid behov.
+          points_en:
+            - Slide the battery in vertically until it clicks (you may have to give it a push).
+            - Adjust the saddle height with an Allen key if you need to.
+          images:
+            - {file: guides/elcykel-batteri.jpg, alt: Batteriet skjuts in under pakethållaren, alt_en: The battery slides in under the rear rack}
+            - {file: guides/elcykel-sadel.jpg, alt: Skruven för sadelhöjden, alt_en: The bolt for the saddle height}
+        - title: Starta elassistansen
+          title_en: Start the electric assist
+          points:
+            - Håll in on-knappen på reglaget 2–3 sekunder tills skärmen tänds.
+            - Välj assistansnivå med + eller –.
+            - Slå på lyset vid behov.
+          points_en:
+            - Hold the on button on the control for 2–3 seconds until the screen lights up.
+            - Choose the assist level with + or –.
+            - Switch the light on if you need it.
+          images:
+            - {file: guides/elcykel-start.jpg, alt: On-knappen på reglaget, alt_en: The on button on the control}
+            - {file: guides/elcykel-niva.jpg, alt: Knapparna för assistansnivå, alt_en: The buttons for the assist level}
+        - title: Parkering och låsning
+          title_en: Parking and locking
+          points:
+            - Stäng av assistansen (håll in strömknappen).
+            - Lås fast cykeln i en fast punkt med kättingen, och lås ramlåset.
+          points_en:
+            - Switch the assist off (hold the power button).
+            - Lock the bike to something fixed with the chain, and lock the frame lock.
+          important: Ta med batteriet.
+          important_en: Take the battery with you.
+        - title: Återlämning
+          title_en: Handing it back
+          points:
+            - Lås ramlåset.
+            - Lås upp batteriet och dra ut det.
+            - Öppna gummiluckan till laddporten och anslut den markerade laddaren. Häng tillbaka nyckeln.
+            - Kontrollera att dioden på laddklumpen lyser RÖTT – det betyder att batteriet laddas.
+          points_en:
+            - Lock the frame lock.
+            - Unlock the battery and pull it out.
+            - Open the rubber flap over the charging port and plug in the marked charger. Hang the key back.
+            - Check that the light on the charger is RED — that means the battery is charging.
+          images:
+            - {file: guides/elcykel-batterilas.jpg, alt: Nyckeln som låser upp batteriet, alt_en: The key that unlocks the battery}
+            - {file: guides/elcykel-laddning.jpg, alt: "Hyllan i städrummet: batteriet på laddning", alt_en: "The shelf in the cleaning room: the battery charging"}
     booking:
       mode: hours
       durations: [0.5, 1, 2, 4, 8]
@@ -377,6 +513,77 @@ resources:
       open_to: "23:00"
       max_advance_days: 90
       max_active_per_user: 3
+
+  # --------------------------------------------------------------- Verktyg --
+  # caretakers är de verktygsansvariga som har nyckeln till skåpet
+  # (Mattermost-användarnamn). Med notify_caretakers får de ett meddelande i
+  # Mattermost varje gång någon annan bokar eller avbokar verktyget.
+  - id: bultsax
+    category: verktyg
+    name: Bultsaxen
+    name_en: The bolt cutter
+    emoji: ✂️
+    description: Bultsax för kätting, lås och armeringsjärn.
+    description_en: Bolt cutter for chain, locks and rebar.
+    location: Verktygsskåpet i snickarverkstaden
+    location_en: The tool cabinet in the workshop
+    instructions: >-
+      Skåpet är låst – hör av dig till någon av de verktygsansvariga i god tid
+      för att få ut verktyget. Lämna tillbaka det till dem när du är klar, och
+      säg till om något gått sönder.
+    instructions_en: >-
+      The cabinet is locked — get in touch with one of the tool keepers in good
+      time to collect the tool. Hand it back to them when you are done, and say
+      so if something broke.
+    info_url: https://rudbeckia.nu/huset/snickarverkstaden/
+    booking:
+      mode: hours
+      durations: [2, 4, 8]
+      custom_duration: true
+      min_duration_minutes: 60
+      # Hela dagen, 08:00–20:00.
+      max_duration_minutes: 720
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "20:00"
+      max_advance_days: 60
+      max_active_per_user: 5
+      caretakers: [kyle-gervers, gabor]
+      notify_caretakers: true
+
+  - id: borrhammare
+    category: verktyg
+    name: Borrhammaren
+    name_en: The hammer drill
+    emoji: 🔨
+    description: Borrhammare för betong och tegel.
+    description_en: Hammer drill for concrete and brick.
+    location: Verktygsskåpet i snickarverkstaden
+    location_en: The tool cabinet in the workshop
+    instructions: >-
+      Skåpet är låst – hör av dig till någon av de verktygsansvariga i god tid
+      för att få ut verktyget. Borra inte tidigt eller sent: det hörs i hela
+      huset. Lämna tillbaka verktyget till de ansvariga när du är klar, och
+      säg till om något gått sönder.
+    instructions_en: >-
+      The cabinet is locked — get in touch with one of the tool keepers in good
+      time to collect the tool. Do not drill early or late: the whole house
+      hears it. Hand the tool back to the keepers when you are done, and say so
+      if something broke.
+    info_url: https://rudbeckia.nu/huset/snickarverkstaden/
+    booking:
+      mode: hours
+      durations: [2, 4, 8]
+      custom_duration: true
+      min_duration_minutes: 60
+      max_duration_minutes: 720
+      slot_step_minutes: 30
+      open_from: "08:00"
+      open_to: "20:00"
+      max_advance_days: 60
+      max_active_per_user: 5
+      caretakers: [kyle-gervers, gabor]
+      notify_caretakers: true
 
   # Slå på den här när huset bestämt att den ska bokas digitalt.
   # - id: snickarverkstaden

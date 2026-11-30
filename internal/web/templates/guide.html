@@ -1,0 +1,39 @@
+{{define "content"}}
+{{$res := .Data.Resource}}
+<nav class="crumbs">
+	<a href="/guider">{{t "nav.guides"}}</a> <span aria-hidden="true">/</span>
+	<span>{{resName $res}}</span>
+</nav>
+
+<div class="guide">
+	<header class="resource-head">
+		<h1>{{with $res.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{guideTitle $res}}</h1>
+		<p class="head-links">
+			<a class="button primary" href="/resurs/{{$res.ID}}">{{t "book"}} {{resName $res}}</a>
+			{{with $res.InfoURL}}<a class="quiet-link" href="{{.}}" target="_blank" rel="noopener">{{t "resource.readmore"}}</a>{{end}}
+		</p>
+	</header>
+
+	<ol class="guide-steps">
+		{{range $i, $step := .Data.Guide.Steps}}
+		<li class="guide-step" id="steg-{{add $i 1}}">
+			<h2><span class="guide-num" aria-hidden="true">{{add $i 1}}</span> {{stepTitle $step}}</h2>
+			<div class="guide-body">
+				<div class="guide-text">
+					{{with stepPoints $step}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+					{{with stepImportant $step}}<p class="guide-important"><strong>{{t "guide.important"}}</strong> {{.}}</p>{{end}}
+				</div>
+				{{with $step.Images}}
+				<div class="guide-images">
+					{{range .}}
+					<a href="{{asset .File}}" title="{{guideImageAlt .}}"><img src="{{asset .File}}" alt="{{guideImageAlt .}}" loading="lazy"></a>
+					{{end}}
+				</div>
+				{{end}}
+			</div>
+		</li>
+		{{end}}
+	</ol>
+</div>
+{{end}}
+{{template "base" .}}

@@ -85,6 +85,11 @@ type Category struct {
 	Link       string `yaml:"link"`
 	LinkText   string `yaml:"link_text"`
 	LinkTextEN string `yaml:"link_text_en"`
+	// Collapse shows the category on the start page as a single box that
+	// opens a page of its own, instead of a card for everything in it. It is
+	// for a shelf of things — tools — where the start page should say that
+	// there are tools, not list every one of them.
+	Collapse bool `yaml:"collapse"`
 }
 
 // NameFor and DescriptionFor give the category's words in one language.
@@ -126,6 +131,9 @@ type Resource struct {
 	opensAt time.Time
 	Rules   Rules    `yaml:"booking"`
 	Fields  []string `yaml:"extra_fields"`
+	// Guide is a step-by-step quick start for the thing, with pictures: how
+	// to start the bike, how to leave it. Optional.
+	Guide *Guide `yaml:"guide"`
 }
 
 // NameFor, DescriptionFor, LocationFor and InstructionsFor give the house's
@@ -138,6 +146,59 @@ func (r Resource) LocationFor(lang string) string { return pick(lang, r.Location
 func (r Resource) InstructionsFor(lang string) string {
 	return pick(lang, r.Instructions, r.InstructionsEN)
 }
+
+// Guide is a quick start in numbered steps. Like everything else a member
+// reads, each piece has an _en sibling that falls back to the Swedish.
+type Guide struct {
+	Title   string      `yaml:"title"`
+	TitleEN string      `yaml:"title_en"`
+	Steps   []GuideStep `yaml:"steps"`
+}
+
+// GuideStep is one numbered step: a heading, a few short points, optionally
+// one thing that must not be missed, and pictures.
+type GuideStep struct {
+	Title       string       `yaml:"title"`
+	TitleEN     string       `yaml:"title_en"`
+	Points      []string     `yaml:"points"`
+	PointsEN    []string     `yaml:"points_en"`
+	Important   string       `yaml:"important"`
+	ImportantEN string       `yaml:"important_en"`
+	Images      []GuideImage `yaml:"images"`
+}
+
+// GuideImage is a picture under static/, e.g. "guides/elcykel-batteri.jpg",
+// and the words that describe it.
+type GuideImage struct {
+	File  string `yaml:"file"`
+	Alt   string `yaml:"alt"`
+	AltEN string `yaml:"alt_en"`
+}
+
+// TitleFor is the guide's own title, or empty to let the page name it.
+func (g Guide) TitleFor(lang string) string { return pick(lang, g.Title, g.TitleEN) }
+
+func (st GuideStep) TitleFor(lang string) string { return pick(lang, st.Title, st.TitleEN) }
+func (st GuideStep) ImportantFor(lang string) string {
+	return pick(lang, st.Important, st.ImportantEN)
+}
+
+// PointsFor gives the step's points in one language, falling back as a whole:
+// a half-translated list would mix two languages in one step.
+func (st GuideStep) PointsFor(lang string) []string {
+	if lang == "en" && len(st.PointsEN) > 0 {
+		return st.PointsEN
+	}
+	if len(st.Points) > 0 {
+		return st.Points
+	}
+	return st.PointsEN
+}
+
+func (im GuideImage) AltFor(lang string) string { return pick(lang, im.Alt, im.AltEN) }
+
+// HasGuide reports whether the resource has a quick start worth showing.
+func (r Resource) HasGuide() bool { return r.Guide != nil && len(r.Guide.Steps) > 0 }
 
 // Active reports whether the resource should be offered for booking.
 func (r Resource) Active() bool { return r.Enabled == nil || *r.Enabled }
@@ -194,6 +255,10 @@ type Rules struct {
 	// off whole days for maintenance. Everything else — opening hours,
 	// lengths, the buffer — still applies to their ordinary bookings.
 	Caretakers []string `yaml:"caretakers"`
+	// NotifyCaretakers tells the caretakers in Mattermost whenever somebody
+	// else books or cancels the thing. It is for what a caretaker has to
+	// hand over: they hold the key to the cabinet it is locked in.
+	NotifyCaretakers bool `yaml:"notify_caretakers"`
 	// RequireApproval is reserved for a future moderation step.
 	RequireApproval bool `yaml:"require_approval"`
 }
@@ -236,6 +301,10 @@ type Runtime struct {
 	SessionMaxAge time.Duration
 	Mattermost    MattermostSettings
 	TrustProxy    bool
+	// GuideSecrets are values a guide refers to as ${NAME} without the
+	// configuration file having to hold them, such as the code to a lock.
+	// Each comes from an environment variable called GUIDE_<NAME>.
+	GuideSecrets map[string]string
 	// Demo fills in throwaway passwords, seeds example bookings and shows a
 	// banner saying so. Never enable it on a real deployment.
 	Demo bool
@@ -343,6 +412,18 @@ func (c *Config) normalize() error {
 				return fmt.Errorf("resource %q: opens %q is not a date like 2027-01-01", r.ID, r.Opens)
 			}
 			r.opensAt = at
+		}
+		if r.Guide != nil {
+			for n, st := range r.Guide.Steps {
+				if st.Title == "" && st.TitleEN == "" {
+					return fmt.Errorf("resource %q: guide step %d has no title", r.ID, n+1)
+				}
+				for _, im := range st.Images {
+					if im.File == "" || strings.Contains(im.File, "..") || strings.HasPrefix(im.File, "/") {
+						return fmt.Errorf("resource %q: guide step %d: %q is not a file under static/", r.ID, n+1, im.File)
+					}
+				}
+			}
 		}
 		if err := normalizeRules(r); err != nil {
 			return fmt.Errorf("resource %q: %w", r.ID, err)

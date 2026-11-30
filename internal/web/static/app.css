@@ -863,3 +863,73 @@ label { font-size: .85rem; }
 .pick-dialog h2 { margin: 0 0 .15rem; font-size: 1.25rem; }
 .pick-dialog [data-pick-label] { margin: 0 0 1.1rem; }
 .pick-close { float: right; }
+
+.feed-panel { margin-top: 1.25rem; }
+.feed-panel label { display: block; margin-bottom: .35rem; }
+
+/* ---------- Guides ---------- */
+.guide-outline { margin: .25rem 0 0; padding-left: 1.2rem; color: var(--text-muted); font-size: .9rem; display: grid; gap: .15rem; }
+.guide { max-width: 52rem; }
+.guide-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.guide-step { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.25rem 1.4rem 1.4rem; }
+.guide-step h2 { margin: 0 0 .75rem; font-size: 1.2rem; display: flex; align-items: center; gap: .6rem; }
+.guide-num {
+	flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center;
+	background: var(--accent); color: var(--paper); font-size: 1rem; font-weight: 600;
+}
+:root[data-theme="dark"] .guide-num { color: var(--black); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .guide-num { color: var(--black); }
+}
+.guide-text ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.guide-important { margin: .85rem 0 0; padding: .6rem .85rem; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
+.guide-images { margin-top: 1rem; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+.guide-images a { display: block; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.guide-images img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.guide-images a:hover { border-color: var(--accent); }
+@media print {
+	.topbar, .footer, .crumbs, .head-links, .demo-banner { display: none; }
+	.guide-step { break-inside: avoid; }
+}
+
+/* A collapsed category's box on the start page: what is on the shelf. */
+.shelf-list { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; gap: .2rem; color: var(--text-muted); }
+
+/* ---------- Start page layouts ---------- */
+/* The same cards, shown three ways. The overview is the cards as they are. */
+.view-switch { display: inline-flex; margin-top: .9rem; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--bg-soft); }
+.view-switch a { padding: .3rem .9rem; font-size: .85rem; color: var(--text-muted); text-decoration: none; }
+.view-switch a + a { border-left: 1px solid var(--line); }
+.view-switch a:hover { color: var(--text); }
+.view-switch a[aria-current] { background: var(--accent); color: var(--paper); }
+:root[data-theme="dark"] .view-switch a[aria-current] { color: var(--black); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .view-switch a[aria-current] { color: var(--black); }
+}
+
+/* List: one row per thing — what it is, where, when it is free, and book. */
+.view-lista .group, .view-ikoner .group { margin-bottom: 1.5rem; }
+.view-lista .group-desc, .view-ikoner .group-desc { display: none; }
+.view-lista .cards, .cards.view-lista { grid-template-columns: 1fr; gap: .4rem; }
+.view-lista .card { flex-direction: row; align-items: center; border-radius: var(--radius); }
+.view-lista .card:hover { transform: none; }
+.view-lista .card-link { flex-direction: row; align-items: center; gap: .5rem 1rem; padding: .55rem .9rem; min-width: 0; flex-wrap: wrap; }
+.view-lista .card-head { margin: 0; flex: 1 1 11rem; min-width: 0; }
+.view-lista .card-head h3 { font-size: 1rem; }
+.view-lista .card-desc, .view-lista .card-cta, .view-lista .shelf-list { display: none; }
+.view-lista .card-facts { margin: 0; display: block; flex: 1 1 9rem; }
+.view-lista .card-facts div { display: none; }
+.view-lista .card-facts div:last-child { display: flex; }
+.view-lista .card-facts dt { display: none; }
+.view-lista .card-foot { flex: none; }
+.view-lista .card-aside { flex: none; border: 0; padding: 0 .9rem 0 0; margin: 0; }
+.view-lista .card-aside .quiet-link { display: none; }
+
+/* Icons: a picture and a name, nothing else. */
+.view-ikoner .cards, .cards.view-ikoner { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .6rem; }
+.view-ikoner .card-link { padding: .9rem .5rem .8rem; align-items: center; text-align: center; }
+.view-ikoner .card-head { flex-direction: column; gap: .35rem; margin: 0; }
+.view-ikoner .card-head h3 { font-size: .9rem; font-weight: 500; }
+.view-ikoner .card-emoji { font-size: 2rem; line-height: 1; }
+.view-ikoner .card-desc, .view-ikoner .card-facts, .view-ikoner .card-foot,
+.view-ikoner .card-aside, .view-ikoner .shelf-list { display: none; }

@@ -1,0 +1,34 @@
+{{define "content"}}
+<header class="resource-head">
+	<h1>{{t "nav.guides"}}</h1>
+	<p class="lede">{{t "guides.lede"}}</p>
+</header>
+
+{{range .Data.Groups}}
+<section class="group">
+	<h2 class="group-title">{{with .Category.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{with catName .Category}}{{.}}{{else}}{{t "index.other"}}{{end}}</h2>
+	<div class="cards">
+		{{range .Resources}}
+		<article class="card">
+			<a class="card-link" href="/guider/{{.ID}}">
+				<header class="card-head">
+					{{with .Emoji}}<span class="card-emoji" aria-hidden="true">{{.}}</span>{{end}}
+					<h3>{{guideTitle .}}</h3>
+				</header>
+				<ol class="guide-outline">
+					{{range .Guide.Steps}}<li>{{stepTitle .}}</li>{{end}}
+				</ol>
+				<footer class="card-foot">
+					<span class="muted small">{{count "step" (len .Guide.Steps)}}</span>
+					<span class="card-cta">{{t "guides.open"}}</span>
+				</footer>
+			</a>
+		</article>
+		{{end}}
+	</div>
+</section>
+{{else}}
+<section class="panel"><p class="empty">{{t "guides.empty"}}</p></section>
+{{end}}
+{{end}}
+{{template "base" .}}

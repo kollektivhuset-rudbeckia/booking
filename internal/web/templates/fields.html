@@ -64,3 +64,45 @@
 </ul>
 {{end}}
 {{end}}
+
+{{/* The cards for a row of resources: what each is, its rules, when it is
+     next free. Takes "Cards" (resourceCard) and "Now". */}}
+{{define "resourcecards"}}
+{{$now := .Now}}
+{{range .Cards}}
+		<article class="card">
+			<a class="card-link" href="/resurs/{{.Resource.ID}}">
+				<header class="card-head">
+					{{with .Resource.Emoji}}<span class="card-emoji" aria-hidden="true">{{.}}</span>{{end}}
+					<h3>{{resName .Resource}}</h3>
+				</header>
+				{{with resDescription .Resource}}<p class="card-desc">{{.}}</p>{{end}}
+				<dl class="card-facts">
+					{{if eq .Rules.Mode "hours"}}
+					<div><dt>{{t "rules.length"}}</dt><dd>{{.Rules.Durations}}{{with .Rules.Custom}}<br><span class="muted">{{t "or"}} {{.}}</span>{{end}}</dd></div>
+					<div><dt>{{t "rules.hours"}}</dt><dd>{{.Rules.Window}}</dd></div>
+					{{else}}
+					<div><dt>{{t "rules.length"}}</dt><dd>{{.Rules.Nights}}</dd></div>
+					<div><dt>{{t "rules.hours"}}</dt><dd>{{.Rules.CheckTime}}</dd></div>
+					{{end}}
+					{{with resLocation .Resource}}<div><dt>{{t "rules.where"}}</dt><dd>{{.}}</dd></div>{{end}}
+				</dl>
+				<footer class="card-foot">
+					{{with .Opens}}<span class="badge badge-block">{{t "index.opens" (dateLongYear .)}}</span>{{end}}
+					{{if .NextFree}}
+						<span class="badge badge-free">{{t "index.free" (relativeDay (local .NextFree) $now)}}{{if eq .Rules.Mode "hours"}} {{clock (local .NextFree)}}{{end}}</span>
+					{{else}}
+						<span class="badge badge-busy">{{t "index.nofree"}}</span>
+					{{end}}
+					<span class="card-cta">{{t "index.cta"}}</span>
+				</footer>
+			</a>
+			<div class="card-aside">
+				{{if .NextFree}}
+				<a class="button small primary" href="/resurs/{{.Resource.ID}}/nu">{{t "index.booknow"}}</a>
+				{{end}}
+				<a class="quiet-link" href="/resurs/{{.Resource.ID}}/bokningar">{{t "index.upcoming"}}</a>
+			</div>
+		</article>
+{{end}}
+{{end}}

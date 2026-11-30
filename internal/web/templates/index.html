@@ -2,6 +2,11 @@
 <div class="hero">
 	<h1>{{t "index.title"}}</h1>
 	<p class="lede">{{t "index.lede"}}</p>
+	<nav class="view-switch" aria-label="{{t "index.view"}}">
+		<a href="/?vy=kort" {{if eq .Data.View "kort"}}aria-current="true"{{end}}>{{t "index.view.cards"}}</a>
+		<a href="/?vy=lista" {{if eq .Data.View "lista"}}aria-current="true"{{end}}>{{t "index.view.list"}}</a>
+		<a href="/?vy=ikoner" {{if eq .Data.View "ikoner"}}aria-current="true"{{end}}>{{t "index.view.icons"}}</a>
+	</nav>
 </div>
 
 {{if .Data.Mine}}
@@ -25,6 +30,7 @@
 </section>
 {{end}}
 
+<div class="browse view-{{.Data.View}}">
 {{range .Data.Groups}}
 <section class="group">
 	<h2 class="group-title">{{with .Category.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{with catName .Category}}{{.}}{{else}}{{t "index.other"}}{{end}}</h2>
@@ -35,54 +41,28 @@
 	</p>
 	{{end}}
 	<div class="cards">
-		{{range .Resources}}
+		{{if .Category.Collapse}}
 		<article class="card">
-			<a class="card-link" href="/resurs/{{.Resource.ID}}">
+			<a class="card-link" href="/kategori/{{.Category.ID}}">
 				<header class="card-head">
-					{{with .Resource.Emoji}}<span class="card-emoji" aria-hidden="true">{{.}}</span>{{end}}
-					<h3>{{resName .Resource}}</h3>
+					{{with .Category.Emoji}}<span class="card-emoji" aria-hidden="true">{{.}}</span>{{end}}
+					<h3>{{catName .Category}}</h3>
 				</header>
-				{{with resDescription .Resource}}<p class="card-desc">{{.}}</p>{{end}}
-				<dl class="card-facts">
-					{{if eq .Rules.Mode "hours"}}
-					<div><dt>{{t "rules.length"}}</dt><dd>{{.Rules.Durations}}{{with .Rules.Custom}}<br><span class="muted">{{t "or"}} {{.}}</span>{{end}}</dd></div>
-					<div><dt>{{t "rules.hours"}}</dt><dd>{{.Rules.Window}}</dd></div>
-					{{else}}
-					<div><dt>{{t "rules.length"}}</dt><dd>{{.Rules.Nights}}</dd></div>
-					<div><dt>{{t "rules.hours"}}</dt><dd>{{.Rules.CheckTime}}</dd></div>
-					{{end}}
-					{{with resLocation .Resource}}<div><dt>{{t "rules.where"}}</dt><dd>{{.}}</dd></div>{{end}}
-				</dl>
+				<ul class="shelf-list">
+					{{range .Resources}}<li>{{with .Resource.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{resName .Resource}}</li>{{end}}
+				</ul>
 				<footer class="card-foot">
-					{{with .Opens}}<span class="badge badge-block">{{t "index.opens" (dateLongYear .)}}</span>{{end}}
-					{{if .NextFree}}
-						<span class="badge badge-free">{{t "index.free" (relativeDay (local .NextFree) $.Now)}}{{if eq .Rules.Mode "hours"}} {{clock (local .NextFree)}}{{end}}</span>
-					{{else}}
-						<span class="badge badge-busy">{{t "index.nofree"}}</span>
-					{{end}}
-					<span class="card-cta">{{t "index.cta"}}</span>
+					<span class="muted small">{{t "index.shelf.count" (len .Resources)}}</span>
+					<span class="card-cta">{{t "index.shelf.open"}}</span>
 				</footer>
 			</a>
-			<div class="card-aside">
-				{{if .NextFree}}
-				<a class="button small primary" href="/resurs/{{.Resource.ID}}/nu">{{t "index.booknow"}}</a>
-				{{end}}
-				<a class="quiet-link" href="/resurs/{{.Resource.ID}}/bokningar">{{t "index.upcoming"}}</a>
-			</div>
 		</article>
+		{{else}}
+		{{template "resourcecards" dict "Cards" .Resources "Now" $.Now}}
 		{{end}}
 	</div>
 </section>
 {{end}}
-
-<section class="panel">
-	<div class="panel-head">
-		<h2>{{t "index.calendar"}}</h2>
-		<a class="quiet-link" href="{{.Data.Feed}}">{{t "index.calendar.download"}} <small>.ics</small></a>
-	</div>
-	<p class="muted">{{t "index.calendar.body"}}</p>
-	<label for="feed-url" class="muted small">{{t "index.calendar.address"}}</label>
-	<input id="feed-url" type="text" readonly value="{{.Data.Feed}}">
-</section>
+</div>
 {{end}}
 {{template "base" .}}

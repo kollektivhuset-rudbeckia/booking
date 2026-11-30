@@ -40,6 +40,15 @@ func LoadRuntime() (Runtime, error) {
 			Allow: envList("MATTERMOST_ALLOW"),
 		},
 	}
+	for _, kv := range os.Environ() {
+		key, val, _ := strings.Cut(kv, "=")
+		if name, ok := strings.CutPrefix(key, "GUIDE_"); ok && name != "" && strings.TrimSpace(val) != "" {
+			if rt.GuideSecrets == nil {
+				rt.GuideSecrets = map[string]string{}
+			}
+			rt.GuideSecrets[name] = strings.TrimSpace(val)
+		}
+	}
 	if demo {
 		if rt.Password == "" {
 			rt.Password = DemoPassword

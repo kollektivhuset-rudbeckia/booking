@@ -47,9 +47,11 @@ func TestTheCalendarShowsWhoBookedWhat(t *testing.T) {
 		t.Errorf("the guest room stay is drawn on %d days, want 4", n)
 	}
 	// Everything is drawn by the site itself: nothing from anybody else.
-	for _, foreign := range []string{"google", "<iframe", "//cdn", "https://calendar"} {
+	// (The page may name Google as somewhere to subscribe from; what it must
+	// not do is load anything from there.)
+	for _, foreign := range []string{"<iframe", `src="http`, `src="//`, "calendar.google.com", "googleapis"} {
 		if strings.Contains(strings.ToLower(body), foreign) {
-			t.Errorf("the calendar page mentions %q", foreign)
+			t.Errorf("the calendar page loads something foreign: %q", foreign)
 		}
 	}
 

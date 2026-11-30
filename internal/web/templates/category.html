@@ -1,0 +1,20 @@
+{{define "content"}}
+{{$cat := .Data.Category}}
+<nav class="crumbs">
+	<a href="/">{{t "nav.book"}}</a> <span aria-hidden="true">/</span>
+	<span>{{catName $cat}}</span>
+</nav>
+<header class="resource-head">
+	<h1>{{with $cat.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{catName $cat}}</h1>
+	{{with catDescription $cat}}<p class="lede">{{.}}</p>{{end}}
+	{{with .Data.Caretakers}}<p class="note">{{t "category.caretakers" .}}</p>{{end}}
+	<p class="head-links">
+		<a class="quiet-link" href="{{.Data.Calendar}}">{{t "category.calendar"}}</a>
+		{{if $cat.Link}}<a class="quiet-link" href="{{$cat.Link}}" target="_blank" rel="noopener">{{catLinkLabel $cat}}</a>{{end}}
+	</p>
+</header>
+<div class="cards browse view-{{.Data.View}}">
+	{{template "resourcecards" dict "Cards" .Data.Cards "Now" .Now}}
+</div>
+{{end}}
+{{template "base" .}}

@@ -90,9 +90,13 @@
 </dialog>
 {{end}}
 
-<p class="muted small">
-	{{t "calendar.own"}}
-	<a href="{{$p.Feed}}">{{t "upcoming.subscribe"}} <small>.ics</small></a>
-</p>
+<section class="panel feed-panel">
+	<div class="panel-head">
+		<h2>{{t "calendar.feed"}}</h2>
+		<a class="quiet-link" href="{{$p.Feed}}">{{t "calendar.feed.download"}} <small>.ics</small></a>
+	</div>
+	<label for="feed-url" class="muted small">{{t "calendar.feed.body"}}</label>
+	<input id="feed-url" type="text" readonly value="{{$p.Feed}}">
+</section>
 {{end}}
 {{template "base" .}}

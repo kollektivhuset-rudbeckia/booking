@@ -52,6 +52,7 @@
 	</div>
 
 	{{with resInstructions $row.Resource}}<p class="note">{{.}}</p>{{end}}
+	{{if $row.Resource.HasGuide}}<p><a class="button" href="/guider/{{$row.Resource.ID}}">{{guideTitle $row.Resource}}</a></p>{{end}}
 
 	{{if eq $b.Status "confirmed"}}
 	<h2 class="section-title">{{t "booking.calendar"}}</h2>

@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/mikaelo/booking.rudbeckia.nu/internal/booking"
@@ -77,7 +78,37 @@ func summarize(lang i18n.Lang, r config.Resource) ruleSummary {
 	return s
 }
 
+// The start page can be laid out three ways, and the browser remembers which:
+// the overview with a full card per thing, a list with a row per thing, or
+// icons with nothing but a picture and a name.
+const (
+	viewCards = "kort"
+	viewList  = "lista"
+	viewIcons = "ikoner"
+
+	viewCookie = "rb_view"
+)
+
+// browseView reads the remembered layout, defaulting to the overview.
+func browseView(r *http.Request) string {
+	if c, err := r.Cookie(viewCookie); err == nil && (c.Value == viewList || c.Value == viewIcons) {
+		return c.Value
+	}
+	return viewCards
+}
+
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
+	// Choosing a layout is a link to ?vy=…: remember it and come back to the
+	// plain address, so the choice is not something one bookmarks by accident.
+	if want := r.URL.Query().Get("vy"); want == viewCards || want == viewList || want == viewIcons {
+		http.SetCookie(w, &http.Cookie{
+			Name: viewCookie, Value: want, Path: "/",
+			Expires: time.Now().AddDate(1, 0, 0), MaxAge: 365 * 24 * 3600,
+			HttpOnly: true, Secure: strings.HasPrefix(s.rt.BaseURL, "https://"), SameSite: http.SameSiteLaxMode,
+		})
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
 	now := s.now()
 	loc := s.cfg.Location()
 
@@ -94,18 +125,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 			Category  config.Category
 			Resources []resourceCard
 		}{Category: g.Category}
-		for _, res := range g.Resources {
-			card := resourceCard{Resource: res, Rules: summarize(v.Lang, res)}
-			if at, ok := res.OpensAt(); ok && !res.Open(now) {
-				card.Opens = &at
-			}
-			if next, ok := s.nextFree(r, res, now, loc, v.Lang); ok {
-				card.NextFree = &next.Start
-			} else {
-				card.Busy = true
-			}
-			row.Resources = append(row.Resources, card)
-		}
+		row.Resources = s.cards(r, v, g.Resources)
 		cards = append(cards, row)
 	}
 
@@ -123,12 +143,65 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 	}
 
 	v.Title = i18n.T(v.Lang, "nav.book")
-	v.Data = map[string]any{
-		"Groups": cards,
-		"Mine":   mine,
-		"Feed":   s.feedURL(v.Role, "/kalender/alla.ics"),
-	}
+	v.Data = map[string]any{"Groups": cards, "Mine": mine, "View": browseView(r)}
 	s.render(w, r, http.StatusOK, "index.html", v)
+}
+
+// cards decorates resources with what a card shows: the rules in words and
+// when the thing is next free.
+func (s *Server) cards(r *http.Request, v *view, resources []config.Resource) []resourceCard {
+	now := s.now()
+	loc := s.cfg.Location()
+	out := make([]resourceCard, 0, len(resources))
+	for _, res := range resources {
+		card := resourceCard{Resource: res, Rules: summarize(v.Lang, res)}
+		if at, ok := res.OpensAt(); ok && !res.Open(now) {
+			card.Opens = &at
+		}
+		if next, ok := s.nextFree(r, res, now, loc, v.Lang); ok {
+			card.NextFree = &next.Start
+		} else {
+			card.Busy = true
+		}
+		out = append(out, card)
+	}
+	return out
+}
+
+// handleCategory is the page of its own a collapsed category opens: the
+// tools, say, each with its card, so a job can be planned around what is free.
+func (s *Server) handleCategory(w http.ResponseWriter, r *http.Request, v *view) {
+	var group *config.Group
+	groups := s.cfg.GroupedWhere(func(res config.Resource) bool { return s.opened(v.Role.Preview(), res) })
+	for i := range groups {
+		if groups[i].Category.ID == r.PathValue("id") && groups[i].Category.Name != "" {
+			group = &groups[i]
+		}
+	}
+	if group == nil {
+		s.errorPage(w, r, http.StatusNotFound, "category.none", "error.checklink.home")
+		return
+	}
+	// Everybody who looks after something here, once each, as people to ask.
+	var who []string
+	seen := map[string]bool{}
+	for _, res := range group.Resources {
+		for _, u := range res.Rules.Caretakers {
+			if !seen[u] {
+				seen[u] = true
+				who = append(who, "@"+u)
+			}
+		}
+	}
+	v.Title = group.Category.NameFor(string(v.Lang))
+	v.Data = map[string]any{
+		"Category":   group.Category,
+		"Cards":      s.cards(r, v, group.Resources),
+		"Caretakers": i18n.JoinAnd(v.Lang, who),
+		"Calendar":   "/kalender?typ=k-" + group.Category.ID,
+		"View":       browseView(r),
+	}
+	s.render(w, r, http.StatusOK, "category.html", v)
 }
 
 // nextFree scans forward for the soonest time a resource will take, using the

@@ -286,6 +286,56 @@ bort det — bokningar som redan finns påverkas inte.
 `config.yaml` innehåller redan snickarverkstaden bortkommenterad, som
 utgångspunkt när huset vill boka fler saker digitalt.
 
+### En kategori som en enda ruta
+
+Med `collapse: true` på en kategori visar startsidan en ruta för hela
+kategorin i stället för ett kort per resurs. Rutan leder till en egen sida,
+`/kategori/<id>`, där allt i kategorin står med regler och nästa lediga tid.
+Så bokas verktygen: startsidan säger *Verktyg*, och verktygssidan listar dem.
+
+```yaml
+categories:
+  - id: verktyg
+    name: Verktyg
+    emoji: 🧰
+    collapse: true
+```
+
+Sidan nämner också de ansvariga (`caretakers`) för resurserna i kategorin. Har
+resursen `notify_caretakers: true` får de ett direktmeddelande från boten när
+någon annan bokar eller avbokar, med vem, vad och när.
+
+Startsidan går dessutom att visa på tre sätt – **Översikt** (korten),
+**Lista** (en rad per resurs) och **Ikoner** (bild och namn). Valet minns i
+webbläsaren i ett år.
+
+### Guider
+
+En resurs kan ha en snabbstart: numrerade steg med punkter, en eventuell
+varning och bilder. Guiderna samlas under **Guider** i menyn, och resursens
+sida, bekräftelsen och botens meddelande länkar till den.
+
+```yaml
+- id: ellastcykel
+  guide:
+    steps:
+      - title: Parkering och låsning
+        title_en: Parking and locking
+        points:
+          - Lägg i parkeringsbromsen direkt när du stannat.
+          - "Lås med kodlåset (${CARGO_LOCK_CODE} = upplåst)."
+        important: Ta med batteriet.
+        images:
+          - {file: guides/ellastcykel-kodlas.jpg, alt: Kättingen och kodlåset}
+```
+
+Bilderna ligger i `internal/web/static/guides/` och byggs in i binären. De
+serveras utan inloggning och repot är offentligt, så lägg inte dit bilder som
+visar koder eller annat som inte ska spridas.
+
+Samma sak gäller texten: skriv `${NAMN}` i stället för en kod, och sätt
+`GUIDE_NAMN` i `.env` på servern. Saknas variabeln visas `••••`.
+
 ### Öppna något vid ett visst datum
 
 Något som ska börja bokas här först längre fram får en öppningsdag:
@@ -317,7 +367,7 @@ egen databas — ingenting hämtas från någon annans kalendertjänst.
 
 Vill man hellre ha bokningarna i sitt eget kalenderprogram finns de som flöde.
 
-Längst ner på startsidan står adressen till en kalender med allt som är bokat
+Under kalendern står adressen till ett flöde med allt som är bokat
 i huset, och varje resurs har en egen under **Kommande bokningar**. Klistra in
 adressen som prenumeration i Google Kalender, Apple Kalender eller Outlook så
 uppdateras den av sig själv; den går också att ladda ner som `.ics` och
@@ -348,6 +398,8 @@ som också visar det som inte öppnat än.
 | `max_active_per_user` | båda | samtidiga bokningar per Mattermost-konto |
 | `max_hours_per_week_per_user` | hours | takt-tak per person, 0 = inget tak |
 | `opens` | båda | första dagen resursen bokas här, t.ex. `"2027-01-01"`. Innan dess syns den bara för testinloggningen (se nedan) |
+| `notify_caretakers` | båda | de ansvariga får ett meddelande i Mattermost när någon annan bokar eller avbokar. För sådant de måste lämna ut, som verktyg i ett låst skåp |
+| `guide` | båda | snabbstart i numrerade steg med bilder (se nedan) |
 | `caretakers` | båda | Mattermost-användarnamn på dem som sköter saken. De slipper de två taken ovan och kan spärra hela dagar för underhåll (se nedan). Allt annat gäller som vanligt |
 
 ---
@@ -363,6 +415,7 @@ Allt hemligt sätts som miljövariabler, aldrig i `config.yaml`. Se
 | `BASE_URL` | `http://localhost:8080` | Adressen som hamnar i botens meddelanden och kalenderlänkar |
 | `ADMIN_PASSWORD` | tom | Låser upp `/admin`. Tom = ingen adminvy |
 | `TEST_PASSWORD` | tom | Testinloggning: bokar som husets lösenord och ser dessutom det som inte öppnat än (`opens`). Tom = avstängd |
+| `GUIDE_<NAMN>` | tom | Värden som en guide i `config.yaml` skriver som `${NAMN}`, t.ex. koden till ett lås. Visas för inloggade men står inte i den offentliga filen |
 | `SESSION_SECRET` | härleds | Signerar sessionskakor |
 | `SESSION_DAYS` | `30` | Hur länge en inloggning håller |
 | `CONFIG_PATH` | `/config.yaml` | Var resursfilen ligger |

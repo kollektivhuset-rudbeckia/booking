@@ -16,6 +16,7 @@
 	</ul>
 	{{with resInstructions $res}}<p class="note">{{.}}</p>{{end}}
 	<p class="head-links">
+		{{if $res.HasGuide}}<a class="quiet-link" href="/guider/{{$res.ID}}">{{guideTitle $res}}</a>{{end}}
 		<a class="quiet-link" href="/resurs/{{$res.ID}}/bokningar">{{t "resource.upcoming"}}</a>
 		{{with $res.InfoURL}}
 		<a class="quiet-link" href="{{.}}" target="_blank" rel="noopener">{{t "resource.readmore"}}</a>

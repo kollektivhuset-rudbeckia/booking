@@ -29,7 +29,7 @@ var templateFS embed.FS
 // The patterns are by extension rather than the whole directory, so the
 // browser-side test file next to members.js stays out of the binary.
 //
-//go:embed static/*.css static/*.js static/*.png
+//go:embed static/*.css static/*.js static/*.png static/guides/*.jpg
 var staticFS embed.FS
 
 // Server holds everything the handlers need.
@@ -61,6 +61,7 @@ var pages = []string{
 	"index.html", "login.html", "error.html", "booking.html", "mine.html",
 	"admin.html", "resource_hours.html", "resource_days.html", "upcoming.html",
 	"stats.html", "block.html", "calendar.html", "calendar_new.html",
+	"guides.html", "guide.html", "category.html",
 }
 
 // layouts are included in every page set.
@@ -97,20 +98,21 @@ func New(cfg *config.Config, rt config.Runtime, st *store.Store, guard *auth.Gua
 // binary, so this happens once at startup and cannot change afterwards.
 func hashAssets() (map[string]string, error) {
 	out := map[string]string{}
-	entries, err := fs.ReadDir(staticFS, "static")
-	if err != nil {
-		return nil, fmt.Errorf("read static files: %w", err)
-	}
-	for _, e := range entries {
-		if e.IsDir() {
-			continue
+	err := fs.WalkDir(staticFS, "static", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
 		}
-		raw, err := staticFS.ReadFile("static/" + e.Name())
+		raw, err := staticFS.ReadFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("read static/%s: %w", e.Name(), err)
+			return err
 		}
 		sum := sha256.Sum256(raw)
-		out[e.Name()] = hex.EncodeToString(sum[:])[:10]
+		// Keyed the way a page names it: "app.css", "guides/elcykel.jpg".
+		out[strings.TrimPrefix(path, "static/")] = hex.EncodeToString(sum[:])[:10]
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read static files: %w", err)
 	}
 	return out, nil
 }
@@ -160,6 +162,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /sprak", s.handleLanguage)
 
 	mux.Handle("GET /{$}", s.member(s.handleIndex))
+	mux.Handle("GET /kategori/{id}", s.member(s.handleCategory))
 	mux.Handle("GET /resurs/{id}", s.member(s.handleResource))
 	mux.Handle("GET /resurs/{id}/bokningar", s.member(s.handleResourceUpcoming))
 	mux.Handle("GET /resurs/{id}/nu", s.member(s.handleQuickBook))
@@ -172,6 +175,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /mina", s.member(s.handleMyBookings))
 	mux.Handle("GET /medlemmar", s.member(s.handleMemberSearch))
 	mux.Handle("GET /statistik", s.member(s.handleStats))
+	mux.Handle("GET /guider", s.member(s.handleGuides))
+	mux.Handle("GET /guider/{id}", s.member(s.handleGuide))
 	mux.Handle("GET /kalender", s.member(s.handleCalendar))
 	mux.Handle("GET /kalender/ny", s.member(s.handleCalendarNew))
 	// The feeds check access themselves: a calendar application subscribes
@@ -367,7 +372,13 @@ func (s *Server) funcs(lang i18n.Lang) template.FuncMap {
 			return template.URL(base + "?" + q.Encode())
 		},
 		"hasPrefix": strings.HasPrefix,
-		"asset":     s.asset,
+		// Guides: the words in this language, with ${NAME} filled in.
+		"guideTitle":    func(r config.Resource) string { return s.guideTitle(lang, r) },
+		"stepTitle":     func(st config.GuideStep) string { return s.guideText(st.TitleFor(l)) },
+		"stepImportant": func(st config.GuideStep) string { return s.guideText(st.ImportantFor(l)) },
+		"stepPoints":    func(st config.GuideStep) []string { return s.guideTexts(st.PointsFor(l)) },
+		"guideImageAlt": func(im config.GuideImage) string { return im.AltFor(l) },
+		"asset":         s.asset,
 	}
 }
 
