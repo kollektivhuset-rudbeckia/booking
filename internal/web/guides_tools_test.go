@@ -36,6 +36,12 @@ func TestGuidesHaveATabAndFillInTheirSecrets(t *testing.T) {
 			t.Errorf("the guide is missing %q", want)
 		}
 	}
+	// A picture is a link to itself that the page's own viewer takes over.
+	for _, want := range []string{`<dialog class="lightbox" id="lightbox"`, ` data-lightbox>`, `aria-label="Stäng"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the guide's picture viewer is missing %q", want)
+		}
+	}
 	if strings.Contains(page, "SKAP_KOD") || strings.Contains(page, "${") {
 		t.Error("a placeholder was shown as written")
 	}

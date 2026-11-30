@@ -933,3 +933,35 @@ label { font-size: .85rem; }
 .view-ikoner .card-emoji { font-size: 2rem; line-height: 1; }
 .view-ikoner .card-desc, .view-ikoner .card-facts, .view-ikoner .card-foot,
 .view-ikoner .card-aside, .view-ikoner .shelf-list { display: none; }
+
+/* Guide pictures, opened large on top of the page. */
+.guide-images a { cursor: zoom-in; }
+.lightbox {
+	border: 0; padding: 0; background: transparent; color: #fffcf0;
+	max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; overflow: hidden;
+	margin: 0; inset: 0;
+}
+.lightbox[open] { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem; align-items: center; }
+.lightbox::backdrop { background: rgb(16 15 15 / 88%); }
+.lightbox figure { grid-column: 2; margin: 0; display: grid; justify-items: center; gap: .6rem; pointer-events: none; }
+.lightbox img {
+	max-width: 100%; max-height: calc(100vh - 6rem); border-radius: var(--radius);
+	box-shadow: 0 8px 40px rgb(0 0 0 / 50%); pointer-events: auto; background: #1c1b1a;
+}
+.lightbox figcaption { text-align: center; font-size: .95rem; pointer-events: auto; }
+.lightbox figcaption small { margin-left: .4rem; color: #b7b5ac; white-space: nowrap; }
+.lightbox button {
+	background: rgb(255 252 240 / 12%); color: inherit; border: 0; cursor: pointer;
+	width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.6rem; line-height: 1;
+	display: grid; place-items: center; justify-self: center;
+}
+.lightbox button:hover { background: rgb(255 252 240 / 25%); }
+.lightbox button[hidden] { display: none; }
+.lightbox-prev { grid-column: 1; grid-row: 1; }
+.lightbox-next { grid-column: 3; grid-row: 1; }
+.lightbox figure { grid-row: 1; }
+.lightbox-close { position: fixed; top: .75rem; right: .75rem; z-index: 1; }
+@media (max-width: 40rem) {
+	.lightbox[open] { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
+	.lightbox button { width: 2.25rem; height: 2.25rem; font-size: 1.3rem; }
+}

@@ -26,7 +26,7 @@
 				{{with $step.Images}}
 				<div class="guide-images">
 					{{range .}}
-					<a href="{{asset .File}}" title="{{guideImageAlt .}}"><img src="{{asset .File}}" alt="{{guideImageAlt .}}" loading="lazy"></a>
+					<a href="{{asset .File}}" title="{{guideImageAlt .}}" data-lightbox><img src="{{asset .File}}" alt="{{guideImageAlt .}}" loading="lazy"></a>
 					{{end}}
 				</div>
 				{{end}}
@@ -35,5 +35,17 @@
 		{{end}}
 	</ol>
 </div>
+
+{{/* The pictures open here, on top of the guide, when the script is running.
+     Without it each picture is still a plain link to itself. */}}
+<dialog class="lightbox" id="lightbox" aria-label="{{t "guide.picture"}}">
+	<form method="dialog"><button type="submit" class="lightbox-close" aria-label="{{t "close"}}" title="{{t "close"}}">×</button></form>
+	<button type="button" class="lightbox-step lightbox-prev" data-lightbox-step="-1" aria-label="{{t "calendar.prev"}}" title="{{t "calendar.prev"}}">‹</button>
+	<figure>
+		<img alt="" data-lightbox-image>
+		<figcaption><span data-lightbox-caption></span> <small class="muted" data-lightbox-count></small></figcaption>
+	</figure>
+	<button type="button" class="lightbox-step lightbox-next" data-lightbox-step="1" aria-label="{{t "calendar.next"}}" title="{{t "calendar.next"}}">›</button>
+</dialog>
 {{end}}
 {{template "base" .}}

@@ -59,6 +59,52 @@
 		});
 	}
 
+	// --- Guide pictures open on top of the guide -----------------------------
+	// Every picture in the guide is one stop in the same viewer, so the arrows
+	// walk through the whole guide rather than one step's pictures.
+	var lightbox = document.getElementById('lightbox');
+	var pictures = Array.prototype.slice.call(document.querySelectorAll('a[data-lightbox]'));
+	if (lightbox && pictures.length && typeof lightbox.showModal === 'function') {
+		var shown = 0;
+		var image = lightbox.querySelector('[data-lightbox-image]');
+		var caption = lightbox.querySelector('[data-lightbox-caption]');
+		var counter = lightbox.querySelector('[data-lightbox-count]');
+		var steps = lightbox.querySelectorAll('[data-lightbox-step]');
+		var show = function (index) {
+			shown = (index + pictures.length) % pictures.length;
+			var link = pictures[shown];
+			var thumb = link.querySelector('img');
+			image.src = link.getAttribute('href');
+			image.alt = thumb ? thumb.alt : '';
+			caption.textContent = image.alt;
+			counter.textContent = pictures.length > 1 ? (shown + 1) + ' / ' + pictures.length : '';
+		};
+		pictures.forEach(function (link, index) {
+			link.addEventListener('click', function (event) {
+				if (event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+				event.preventDefault();
+				show(index);
+				lightbox.showModal();
+			});
+		});
+		steps.forEach(function (button) {
+			button.hidden = pictures.length < 2;
+			button.addEventListener('click', function () {
+				show(shown + Number(button.getAttribute('data-lightbox-step')));
+			});
+		});
+		lightbox.addEventListener('keydown', function (event) {
+			if (event.key === 'ArrowLeft') { show(shown - 1); }
+			if (event.key === 'ArrowRight') { show(shown + 1); }
+		});
+		// A click beside the picture closes it, as does Escape by itself.
+		lightbox.addEventListener('click', function (event) {
+			if (event.target === lightbox) { lightbox.close(); }
+		});
+		// Hand the focus back to the picture that was opened last.
+		lightbox.addEventListener('close', function () { pictures[shown].focus(); });
+	}
+
 	// --- Confirm before destructive submits ---------------------------------
 	document.querySelectorAll('form[data-confirm]').forEach(function (form) {
 		form.addEventListener('submit', function (event) {
