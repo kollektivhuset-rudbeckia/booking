@@ -19,7 +19,7 @@
 		</div>
 	</div>
 
-	<form method="get" action="/kalender" class="filter-form" data-autosubmit>
+	<form method="get" action="/kalender" class="filter-form" data-autosubmit data-keep-scroll>
 		{{if eq $p.View "vecka"}}<input type="hidden" name="vy" value="vecka">{{end}}
 		<input type="hidden" name="datum" value="{{$p.Date}}">
 		<div class="field">
@@ -78,7 +78,7 @@
 		{{end}}
 	</div>
 
-	<ul class="bigcal-legend" aria-label="{{t "calendar.legend"}}">
+	<ul class="bigcal-legend" data-keep-scroll aria-label="{{t "calendar.legend"}}">
 		{{range $p.Legend}}
 		<li><a class="bigcal-key cal-c{{.Color}}{{if not .Selected}} is-off{{end}}" href="{{.Link}}">{{with .Resource.Emoji}}<span aria-hidden="true">{{.}}</span> {{end}}{{resName .Resource}}</a></li>
 		{{end}}

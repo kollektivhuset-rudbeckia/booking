@@ -21,12 +21,41 @@
 		});
 	}
 
+	// --- Staying put when a filter reloads the page ----------------------------
+	// Changing a filter reloads the page, which would otherwise jump back to
+	// the top every time something more is ticked or a colour key is clicked.
+	// Forms and link lists marked data-keep-scroll remember where the reader
+	// was, and the next page on the same address scrolls back there.
+	var scrollKey = 'rb-keep-scroll';
+	function keepScroll() {
+		try {
+			sessionStorage.setItem(scrollKey, JSON.stringify({ path: location.pathname, y: window.scrollY }));
+		} catch (e) { /* private mode */ }
+	}
+	try {
+		var kept = JSON.parse(sessionStorage.getItem(scrollKey) || 'null');
+		sessionStorage.removeItem(scrollKey);
+		if (kept && kept.path === location.pathname) {
+			if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+			window.scrollTo(0, kept.y);
+		}
+	} catch (e) { /* ignore */ }
+	document.querySelectorAll('form[data-keep-scroll]').forEach(function (form) {
+		form.addEventListener('submit', keepScroll);
+	});
+	document.querySelectorAll('[data-keep-scroll] a[href]').forEach(function (link) {
+		link.addEventListener('click', keepScroll);
+	});
+
 	// --- Filters that apply themselves ---------------------------------------
 	// Choosing in a select is the whole decision, so the form goes straight
 	// away and its button, which is there for when this script is not, hides.
 	document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
 		form.querySelectorAll('select').forEach(function (select) {
-			select.addEventListener('change', function () { form.submit(); });
+			select.addEventListener('change', function () {
+				if (form.hasAttribute('data-keep-scroll')) { keepScroll(); }
+				form.submit();
+			});
 		});
 		form.querySelectorAll('[data-autosubmit-hide]').forEach(function (button) {
 			button.hidden = true;
@@ -42,7 +71,10 @@
 		var changed = false;
 		pick.addEventListener('change', function () { changed = true; });
 		pick.addEventListener('toggle', function () {
-			if (!pick.open && changed && form) { form.submit(); }
+			if (!pick.open && changed && form) {
+				if (form.hasAttribute('data-keep-scroll')) { keepScroll(); }
+				form.submit();
+			}
 		});
 		// A click anywhere else closes it, the way a menu would.
 		document.addEventListener('click', function (event) {
