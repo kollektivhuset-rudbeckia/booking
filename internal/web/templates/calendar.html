@@ -23,12 +23,16 @@
 		{{if eq $p.View "vecka"}}<input type="hidden" name="vy" value="vecka">{{end}}
 		<input type="hidden" name="datum" value="{{$p.Date}}">
 		<div class="field">
-			<label for="typ">{{t "calendar.type"}}</label>
-			<select id="typ" name="typ">
-				{{range $p.Types}}
-				<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{if .Indent}}&nbsp;&nbsp;&nbsp;{{end}}{{.Label}}</option>
-				{{end}}
-			</select>
+			<span class="field-label" id="typ-label">{{t "calendar.type"}}</span>
+			<details class="multi-pick" data-multi-pick>
+				<summary aria-describedby="typ-label">{{$p.TypeSummary}}</summary>
+				<fieldset class="multi-pick-list" aria-labelledby="typ-label">
+					{{range $p.Types}}
+					<label class="{{if .Indent}}is-indent{{end}}"><input type="checkbox" name="typ" value="{{.Value}}" {{if .Selected}}checked{{end}}> {{.Label}}</label>
+					{{end}}
+					<button type="submit" class="button small primary">{{t "show"}}</button>
+				</fieldset>
+			</details>
 		</div>
 		<div class="field">
 			<label for="vem">{{t "calendar.who"}}</label>

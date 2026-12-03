@@ -91,6 +91,7 @@ var catalog = map[string]entry{
 	"calendar.type":          {"Vad", "What"},
 	"calendar.who":           {"Bokat av", "Booked by"},
 	"calendar.alltypes":      {"Allt", "Everything"},
+	"calendar.nselected":     {"%d valda", "%d selected"},
 	"calendar.everybody":     {"Alla", "Everybody"},
 	"calendar.clear":         {"Rensa filter", "Clear filters"},
 	"calendar.more":          {"+%d till", "+%d more"},

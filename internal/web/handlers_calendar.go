@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -102,6 +103,33 @@ func typeMatches(typ string, res config.Resource) bool {
 	return false
 }
 
+// typesMatch reports whether a resource is what any of several type filters
+// asks for. No filters at all means everything.
+func typesMatch(types []string, res config.Resource) bool {
+	if len(types) == 0 {
+		return true
+	}
+	for _, typ := range types {
+		if typeMatches(typ, res) {
+			return true
+		}
+	}
+	return false
+}
+
+// cleanTypes keeps each type filter once, in the order given, and drops empty
+// ones, so that an address built by hand or by a form says the same thing as
+// one built here.
+func cleanTypes(in []string) []string {
+	var out []string
+	for _, typ := range in {
+		if typ != "" && !slices.Contains(out, typ) {
+			out = append(out, typ)
+		}
+	}
+	return out
+}
+
 // bookLink opens a resource's own booking page on a given day: the day's
 // free times for something booked by the hour, one night from that day for
 // something booked by the night.
@@ -114,23 +142,24 @@ func bookLink(res config.Resource, day time.Time) string {
 }
 
 // newLink is the address a click on a day leads to.
-func newLink(typ string, day time.Time) string {
+func newLink(types []string, day time.Time) string {
 	q := url.Values{"datum": {i18n.ISODate(day)}}
-	if typ != "" {
-		q.Set("typ", typ)
+	if len(types) > 0 {
+		q["typ"] = types
 	}
 	return "/kalender/ny?" + q.Encode()
 }
 
-// picks lists what this reader could book that a type filter allows, grouped
-// the way the start page groups it, with links for one day.
-func (s *Server) picks(v *view, typ string, day time.Time) (groups []calPickGroup, n int) {
+// picks lists what this reader could book that the type filters allow,
+// grouped the way the start page groups it, with links for one day.
+func (s *Server) picks(v *view, types []string, day time.Time) (groups []calPickGroup, n int) {
 	for _, g := range s.cfg.GroupedWhere(func(res config.Resource) bool {
-		return s.opened(v.Role.Preview(), res) && typeMatches(typ, res)
+		return s.opened(v.Role.Preview(), res) && typesMatch(types, res)
 	}) {
 		pg := calPickGroup{Category: g.Category}
 		for _, res := range g.Resources {
-			pg.Picks = append(pg.Picks, calPick{Resource: res, Link: newLink("r-"+res.ID, day), Type: "r-" + res.ID})
+			typ := "r-" + res.ID
+			pg.Picks = append(pg.Picks, calPick{Resource: res, Link: newLink([]string{typ}, day), Type: typ})
 			n++
 		}
 		groups = append(groups, pg)
@@ -149,12 +178,12 @@ func (s *Server) handleCalendarNew(w http.ResponseWriter, r *http.Request, v *vi
 	if t, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("datum"), loc); err == nil && t.After(today) {
 		day = t
 	}
-	typ := r.URL.Query().Get("typ")
-	groups, n := s.picks(v, typ, day)
-	if n == 0 && typ != "" {
+	types := cleanTypes(r.URL.Query()["typ"])
+	groups, n := s.picks(v, types, day)
+	if n == 0 && len(types) > 0 {
 		// A filter that matches nothing bookable: ask about everything.
-		typ = ""
-		groups, n = s.picks(v, typ, day)
+		types = nil
+		groups, n = s.picks(v, types, day)
 	}
 	if n == 1 {
 		http.Redirect(w, r, bookLink(groups[0].Picks[0].Resource, day), http.StatusSeeOther)
@@ -164,7 +193,7 @@ func (s *Server) handleCalendarNew(w http.ResponseWriter, r *http.Request, v *vi
 	v.Data = calNewPage{
 		Date:   day,
 		Groups: groups,
-		Back:   calFilter{View: calMonth, Date: day, Type: typ}.query(),
+		Back:   calFilter{View: calMonth, Date: day, Types: types}.query(),
 	}
 	s.render(w, r, http.StatusOK, "calendar_new.html", v)
 }
@@ -199,11 +228,14 @@ type calPage struct {
 	Clear             string
 	Filtered          bool
 
-	Date    string
-	Types   []calOption
-	Bookers []calOption
-	Legend  []calLegend
-	Feed    string
+	Date string
+	// Types offers every category and resource to tick; TypeSummary is what
+	// the closed list says is ticked.
+	Types       []calOption
+	TypeSummary string
+	Bookers     []calOption
+	Legend      []calLegend
+	Feed        string
 
 	// Picker is what a click on a day offers when the filter leaves more
 	// than one thing to book; with exactly one, the click goes straight to it.
@@ -214,8 +246,10 @@ type calPage struct {
 type calFilter struct {
 	View string
 	Date time.Time
-	// Type is "k-<category id>", "r-<resource id>" or empty for everything.
-	Type string
+	// Types are "k-<category id>" and "r-<resource id>": the page shows
+	// whatever matches any of them, and everything when there are none. That
+	// is how a reader looks at two guest rooms side by side.
+	Types []string
 	// Who is a booker's key (see bookerKey) or empty for everybody.
 	Who string
 }
@@ -234,7 +268,9 @@ func (f calFilter) query(set ...string) string {
 		put("vy", calWeek)
 	}
 	put("datum", i18n.ISODate(f.Date))
-	put("typ", f.Type)
+	if len(f.Types) > 0 {
+		q["typ"] = slices.Clone(f.Types)
+	}
 	put("vem", f.Who)
 	for i := 0; i+1 < len(set); i += 2 {
 		put(set[i], set[i+1])
@@ -246,6 +282,12 @@ func (f calFilter) query(set ...string) string {
 		return "/kalender"
 	}
 	return "/kalender?" + q.Encode()
+}
+
+// withTypes is the same filter showing other types.
+func (f calFilter) withTypes(types []string) calFilter {
+	f.Types = cleanTypes(types)
+	return f
 }
 
 // bookerKey identifies who made a booking: their Mattermost account, or for
@@ -263,7 +305,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 	today := truncDay(now, loc)
 	q := r.URL.Query()
 
-	f := calFilter{View: calMonth, Date: today, Type: q.Get("typ"), Who: store.Member(q.Get("vem"))}
+	f := calFilter{View: calMonth, Date: today, Types: cleanTypes(q["typ"]), Who: store.Member(q.Get("vem"))}
 	if q.Get("vy") == calWeek {
 		f.View = calWeek
 	}
@@ -290,7 +332,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 	for i, id := range order {
 		rank[id] = i
 	}
-	wanted := func(res config.Resource) bool { return typeMatches(f.Type, res) }
+	wanted := func(res config.Resource) bool { return typesMatch(f.Types, res) }
 
 	// Which days? Whole weeks, Monday first, covering the month or the week.
 	var first, last time.Time
@@ -313,7 +355,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 	page.Today = f.query("datum", "")
 	page.MonthLink = f.query("vy", calMonth)
 	page.WeekLink = f.query("vy", calWeek)
-	page.Filtered = f.Type != "" || f.Who != ""
+	page.Filtered = len(f.Types) > 0 || f.Who != ""
 	page.Clear = f.query("typ", "", "vem", "")
 	page.Feed = s.feedURL(v.Role, "/kalender/alla.ics")
 	for d := 0; d < 7; d++ {
@@ -373,7 +415,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 			Link:    f.query("vy", calWeek, "datum", i18n.ISODate(day)),
 		}
 		if !day.Before(today) {
-			cell.Add = newLink(f.Type, day)
+			cell.Add = newLink(f.Types, day)
 		}
 		for _, b := range kept {
 			start, end := b.Start.In(loc), b.End.In(loc)
@@ -421,17 +463,33 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 		}
 	}
 
-	// The type filter: each category, with its resources under it.
-	page.Types = []calOption{{Label: i18n.T(v.Lang, "calendar.alltypes"), Selected: f.Type == ""}}
+	// The type filter: each category, with its resources under it, any
+	// number of them ticked.
+	var ticked []string
 	for _, g := range s.cfg.GroupedWhere(func(res config.Resource) bool { _, ok := visible[res.ID]; return ok }) {
 		if g.Category.ID != "ovrigt" {
-			val := "k-" + g.Category.ID
-			page.Types = append(page.Types, calOption{Value: val, Label: g.Category.NameFor(l), Selected: f.Type == val})
+			opt := calOption{Value: "k-" + g.Category.ID, Label: g.Category.NameFor(l)}
+			opt.Selected = slices.Contains(f.Types, opt.Value)
+			page.Types = append(page.Types, opt)
 		}
 		for _, res := range g.Resources {
-			val := "r-" + res.ID
-			page.Types = append(page.Types, calOption{Value: val, Label: res.NameFor(l), Selected: f.Type == val, Indent: true})
+			opt := calOption{Value: "r-" + res.ID, Label: res.NameFor(l), Indent: true}
+			opt.Selected = slices.Contains(f.Types, opt.Value)
+			page.Types = append(page.Types, opt)
 		}
+	}
+	for _, opt := range page.Types {
+		if opt.Selected {
+			ticked = append(ticked, opt.Label)
+		}
+	}
+	switch {
+	case len(ticked) == 0:
+		page.TypeSummary = i18n.T(v.Lang, "calendar.alltypes")
+	case len(ticked) <= 2:
+		page.TypeSummary = strings.Join(ticked, ", ")
+	default:
+		page.TypeSummary = i18n.T(v.Lang, "calendar.nselected", len(ticked))
 	}
 
 	// The booker filter. Whoever is chosen stays in the list even on a month
@@ -451,20 +509,44 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 		page.Bookers = append(page.Bookers, calOption{Value: key, Label: names[key], Selected: f.Who == key})
 	}
 
+	// The colour key switches one resource on or off and leaves the rest of
+	// the choice alone, so a click on each of two guest rooms shows the two.
+	toggle := func(res config.Resource) []string {
+		if len(f.Types) == 0 {
+			return []string{"r-" + res.ID}
+		}
+		if !wanted(res) {
+			return append(slices.Clone(f.Types), "r-"+res.ID)
+		}
+		var out []string
+		for _, typ := range f.Types {
+			if !typeMatches(typ, res) {
+				out = append(out, typ)
+				continue
+			}
+			if strings.HasPrefix(typ, "k-") {
+				// Switching off one room of a chosen category keeps the
+				// others in it.
+				for _, id := range order {
+					other := visible[id].res
+					if other.ID != res.ID && typeMatches(typ, other) {
+						out = append(out, "r-"+other.ID)
+					}
+				}
+			}
+		}
+		return out
+	}
 	for _, id := range order {
 		sh := visible[id]
-		val := "r-" + id
-		link := f.query("typ", val)
-		if f.Type == val {
-			link = f.query("typ", "")
-		}
 		page.Legend = append(page.Legend, calLegend{
-			Resource: sh.res, Color: sh.color, Link: link,
-			Selected: f.Type == "" || wanted(sh.res),
+			Resource: sh.res, Color: sh.color,
+			Link:     f.withTypes(toggle(sh.res)).query(),
+			Selected: wanted(sh.res),
 		})
 	}
 
-	if groups, n := s.picks(v, f.Type, today); n > 1 {
+	if groups, n := s.picks(v, f.Types, today); n > 1 {
 		page.Picker = groups
 	}
 

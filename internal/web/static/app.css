@@ -757,6 +757,37 @@ label { font-size: .85rem; }
 .bigcal .filter-form { align-items: flex-end; }
 .bigcal-count { margin-left: auto; padding-bottom: .55rem; }
 
+/* A select that takes several answers: a closed box that says what is ticked,
+   opening to a list of boxes to tick. */
+.field-label { font-size: .85rem; color: var(--text-muted); }
+.multi-pick { position: relative; min-width: 12rem; }
+.multi-pick > summary {
+	list-style: none; cursor: pointer; font-size: .95rem; color: var(--text);
+	background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm);
+	padding: .55rem 2rem .55rem .7rem; min-height: 2.55rem; max-width: 18rem;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+	background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+	                  linear-gradient(135deg, currentColor 50%, transparent 50%);
+	background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+	background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.multi-pick > summary::-webkit-details-marker { display: none; }
+.multi-pick > summary:hover, .multi-pick[open] > summary { border-color: var(--base-300); }
+.multi-pick-list {
+	position: absolute; z-index: 20; top: calc(100% + .3rem); left: 0; min-width: 100%;
+	max-height: 22rem; overflow-y: auto; margin: 0; padding: .4rem;
+	background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm);
+	box-shadow: 0 8px 24px rgb(0 0 0 / .12); display: flex; flex-direction: column;
+}
+.multi-pick-list label {
+	display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: var(--radius-sm);
+	font-size: .9rem; color: var(--text); white-space: nowrap; cursor: pointer;
+}
+.multi-pick-list label:not(.is-indent) { font-weight: 600; }
+.multi-pick-list label.is-indent { padding-left: 1.6rem; }
+.multi-pick-list label:hover { background: var(--bg-soft); }
+.multi-pick-list .button { margin: .4rem .5rem .2rem; align-self: flex-start; }
+
 .bigcal-grid { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--line); display: grid; gap: 1px; }
 .bigcal-weekdays, .bigcal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
 .bigcal-weekdays span {

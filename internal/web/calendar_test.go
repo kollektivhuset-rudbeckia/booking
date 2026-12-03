@@ -102,11 +102,71 @@ func TestTheCalendarFiltersOnTypeAndBooker(t *testing.T) {
 	// The filters offer what is there, and remember the choice.
 	body := h.do("GET", "/kalender?vem=bo.bengtsson", nil, member).Body.String()
 	for _, want := range []string{`<option value="bo.bengtsson" selected>Bo Bengtsson</option>`,
-		`<option value="anna.andersson" >Anna Andersson</option>`, `<option value="k-cyklar"`, `<option value="r-gastrum-1"`,
+		`<option value="anna.andersson" >Anna Andersson</option>`, `name="typ" value="k-cyklar" >`, `name="typ" value="r-gastrum-1" >`,
 		"Rensa filter", "2 bokningar"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the filtered page is missing %q", want)
 		}
+	}
+}
+
+func TestTheCalendarShowsSeveralTypesAtOnce(t *testing.T) {
+	h, member := calendarHarness(t)
+	page := func(query string) (body, grid string) {
+		t.Helper()
+		body = h.do("GET", "/kalender?"+query, nil, member).Body.String()
+		from, to := strings.Index(body, `class="bigcal-grid"`), strings.Index(body, `class="bigcal-legend"`)
+		if from < 0 || to < from {
+			t.Fatalf("no calendar grid for %q", query)
+		}
+		return body, body[from:to]
+	}
+
+	// Two resources from different categories ticked: both, and nothing else.
+	body, grid := page("typ=r-gastrum-1&typ=r-elcykel")
+	if !strings.Contains(grid, "Gästrum 1") || !strings.Contains(grid, "Elcykeln") || strings.Contains(grid, "Ellastcykeln") {
+		t.Error("a ticked guest room and a ticked bike should show those two and nothing else")
+	}
+	for _, want := range []string{`name="typ" value="r-gastrum-1" checked>`, `name="typ" value="r-elcykel" checked>`,
+		`name="typ" value="r-ellastcykel" >`, "Elcykeln, Gästrum 1", "2 bokningar", "Rensa filter"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page with two things ticked is missing %q", want)
+		}
+	}
+	if body, _ := page("typ=r-gastrum-1&typ=r-elcykel&typ=r-ellastcykel"); !strings.Contains(body, "3 valda") {
+		t.Error("three ticked things should be summed up rather than listed")
+	}
+
+	// A category and a resource from another one combine.
+	if _, grid := page("typ=k-gastrum&typ=r-elcykel"); !strings.Contains(grid, "Gästrum 1") ||
+		!strings.Contains(grid, "Elcykeln") || strings.Contains(grid, "Ellastcykeln") {
+		t.Error("a ticked category and a ticked bike should show the rooms and that bike")
+	}
+	// Ticking the same thing twice, or nothing, changes nothing.
+	if _, grid := page("typ=r-elcykel&typ=r-elcykel&typ="); !strings.Contains(grid, "Elcykeln") ||
+		strings.Contains(grid, "Gästrum 1") {
+		t.Error("a repeated or empty filter should be read once and ignored")
+	}
+
+	// The colour key adds and removes one resource at a time.
+	body, _ = page("typ=r-gastrum-1")
+	if !strings.Contains(body, `typ=r-gastrum-1&amp;typ=r-elcykel"`) {
+		t.Error("the key for a bike should add it to the ticked guest room")
+	}
+	if !strings.Contains(body, `href="/kalender?datum=`+h.date(0)+`"`) && !strings.Contains(body, `href="/kalender"`) {
+		t.Error("the key for the only ticked room should switch it off")
+	}
+	body, _ = page("typ=k-cyklar")
+	if !strings.Contains(body, `typ=r-ellastcykel&amp;typ=r-tvattstugan"`) {
+		t.Error("switching one bike off a ticked category should keep the others in it")
+	}
+
+	// A click on a day books among what is shown.
+	day := h.date(1)
+	rec := h.do("GET", "/kalender/ny?datum="+day+"&typ=r-gastrum-1&typ=r-elcykel", nil, member)
+	if got := rec.Body.String(); rec.Code != http.StatusOK || !strings.Contains(got, "Gästrum 1") ||
+		!strings.Contains(got, "Elcykeln") || strings.Contains(got, "Ellastcykeln") {
+		t.Errorf("booking with two things ticked = %d, should ask which of the two", rec.Code)
 	}
 }
 

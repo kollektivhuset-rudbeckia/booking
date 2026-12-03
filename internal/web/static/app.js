@@ -33,6 +33,29 @@
 		});
 	});
 
+	// --- A list to tick several things in -----------------------------------
+	// Ticking does not reload the page on every click, or nobody could tick
+	// two. The choice is shown when the list is closed again, or with its
+	// own button.
+	document.querySelectorAll('details[data-multi-pick]').forEach(function (pick) {
+		var form = pick.closest('form');
+		var changed = false;
+		pick.addEventListener('change', function () { changed = true; });
+		pick.addEventListener('toggle', function () {
+			if (!pick.open && changed && form) { form.submit(); }
+		});
+		// A click anywhere else closes it, the way a menu would.
+		document.addEventListener('click', function (event) {
+			if (pick.open && !pick.contains(event.target)) { pick.open = false; }
+		});
+		pick.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape' && pick.open) {
+				pick.open = false;
+				pick.querySelector('summary').focus();
+			}
+		});
+	});
+
 	// --- Booking from the calendar -------------------------------------------
 	// A click on a day means "book something here". When the page carries a
 	// chooser, it opens on the spot for that day; when it does not, there is
