@@ -310,12 +310,14 @@ func TestMemberSeesTheResourcesButNotTheAdminView(t *testing.T) {
 	if strings.Contains(body, "Avstängd cykel") {
 		t.Error("a disabled resource must not be offered")
 	}
-	if strings.Contains(body, "Alla bokningar") {
+	if strings.Contains(body, `href="/admin"`) {
 		t.Error("members should not see the admin link")
 	}
 
-	if rec := h.do("GET", "/admin", nil, member); rec.Code != http.StatusForbidden {
-		t.Errorf("member reaching /admin = %d, want 403", rec.Code)
+	// A member is asked to log in as an admin, which only an admin can.
+	rec := h.do("GET", "/admin", nil, member)
+	if rec.Code != http.StatusSeeOther || !strings.HasPrefix(rec.Header().Get("Location"), "/admin/login") {
+		t.Errorf("member reaching /admin = %d %s, want a redirect to /admin/login", rec.Code, rec.Header().Get("Location"))
 	}
 }
 

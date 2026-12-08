@@ -27,7 +27,7 @@ func (s *Server) opened(preview bool, res config.Resource) bool {
 // lookup finds a resource by id for somebody with this role. A resource that
 // has not opened to them is reported exactly like one that does not exist.
 func (s *Server) lookup(role auth.Role, id string) (config.Resource, bool) {
-	res, ok := s.cfg.Resource(id)
+	res, ok := s.conf().Resource(id)
 	if !ok || !s.opened(role.Preview(), res) {
 		return config.Resource{}, false
 	}

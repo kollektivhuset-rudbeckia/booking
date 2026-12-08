@@ -25,7 +25,7 @@ func (s *Server) handleResourceUpcoming(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 
 	// Reach a day past the booking horizon so nothing configured can fall off
 	// the end of the list.

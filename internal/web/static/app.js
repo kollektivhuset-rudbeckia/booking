@@ -169,6 +169,116 @@
 		});
 	});
 
+	// --- The admin's resource form: only the chosen mode's rules ------------
+	// Without this both sets of fields are shown, and the server keeps only
+	// the ones that belong to the chosen mode.
+	var modePicks = document.querySelectorAll('[data-mode-pick]');
+	if (modePicks.length) {
+		var showMode = function () {
+			var chosen = document.querySelector('[data-mode-pick]:checked');
+			document.querySelectorAll('.mode-fields[data-mode]').forEach(function (box) {
+				box.hidden = !chosen || box.getAttribute('data-mode') !== chosen.value;
+			});
+		};
+		modePicks.forEach(function (input) { input.addEventListener('change', showMode); });
+		showMode();
+	}
+
+	// --- Open or close every section of an admin form at once ---------------
+	var foldAll = document.querySelector('[data-fold-all]');
+	if (foldAll) {
+		foldAll.addEventListener('click', function () {
+			var folds = document.querySelectorAll('details.fold:not(.danger-zone)');
+			var anyClosed = Array.prototype.some.call(folds, function (d) { return !d.open; });
+			folds.forEach(function (d) { d.open = anyClosed; });
+		});
+	}
+
+	// --- Pictures into a Markdown text: drop, paste or pick -----------------
+	// Each picture goes up on its own. While it does, a placeholder stands
+	// where it will go, so typing can carry on; when it is up, the placeholder
+	// becomes the picture's Markdown. Like a comment on a pull request.
+	document.querySelectorAll('[data-upload-area]').forEach(function (area) {
+		var text = area.querySelector('[data-upload-target]');
+		var pick = area.querySelector('[data-upload-pick]');
+		if (!text || !window.fetch || !window.FormData) { return; }
+		var uploading = text.getAttribute('data-uploading') || 'Uploading';
+		var failed = text.getAttribute('data-upload-failed') || 'Upload failed';
+		var counter = 0;
+
+		var insert = function (snippet) {
+			var start = text.selectionStart, end = text.selectionEnd, value = text.value;
+			var before = value.slice(0, start), after = value.slice(end);
+			// A picture sits on a line of its own.
+			if (before && !/\n$/.test(before)) { snippet = '\n' + snippet; }
+			if (!/^\n/.test(after)) { snippet = snippet + '\n'; }
+			text.value = before + snippet + after;
+			var at = before.length + snippet.length;
+			text.setSelectionRange(at, at);
+			text.dispatchEvent(new Event('input', { bubbles: true }));
+		};
+		var replace = function (from, to) {
+			var i = text.value.indexOf(from);
+			if (i < 0) { return; }
+			text.value = text.value.slice(0, i) + to + text.value.slice(i + from.length);
+			text.dispatchEvent(new Event('input', { bubbles: true }));
+		};
+		var upload = function (file) {
+			if (!/^image\//.test(file.type)) { return; }
+			counter += 1;
+			var placeholder = '![' + uploading + ' ' + file.name + ' #' + counter + '…]()';
+			insert(placeholder);
+			area.classList.add('is-uploading');
+			var body = new FormData();
+			body.append('file', file, file.name);
+			fetch('/admin/bilder', { method: 'POST', body: body, credentials: 'same-origin' })
+				.then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+				.then(function (r) {
+					if (!r.ok || !r.data.markdown) { throw new Error(r.data.error || failed); }
+					replace(placeholder, r.data.markdown);
+				})
+				.catch(function (err) {
+					replace(placeholder + '\n', '');
+					replace(placeholder, '');
+					window.alert(file.name + ': ' + (err && err.message ? err.message : failed));
+				})
+				.then(function () {
+					if (text.value.indexOf('![' + uploading) < 0) { area.classList.remove('is-uploading'); }
+				});
+		};
+		var uploadAll = function (files) {
+			Array.prototype.forEach.call(files || [], upload);
+		};
+
+		var depth = 0;
+		area.addEventListener('dragenter', function (e) {
+			if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) {
+				depth += 1; area.classList.add('is-dragging');
+			}
+		});
+		area.addEventListener('dragleave', function () {
+			depth = Math.max(0, depth - 1);
+			if (!depth) { area.classList.remove('is-dragging'); }
+		});
+		area.addEventListener('dragover', function (e) {
+			if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); }
+		});
+		area.addEventListener('drop', function (e) {
+			depth = 0; area.classList.remove('is-dragging');
+			if (!e.dataTransfer || !e.dataTransfer.files.length) { return; }
+			e.preventDefault();
+			text.focus();
+			uploadAll(e.dataTransfer.files);
+		});
+		text.addEventListener('paste', function (e) {
+			var files = e.clipboardData && e.clipboardData.files;
+			if (files && files.length) { e.preventDefault(); uploadAll(files); }
+		});
+		if (pick) {
+			pick.addEventListener('change', function () { uploadAll(pick.files); pick.value = ''; });
+		}
+	});
+
 	// --- Keep the chosen day in view ----------------------------------------
 	var selected = document.querySelector('.daytab.is-selected');
 	if (selected && selected.scrollIntoView) {

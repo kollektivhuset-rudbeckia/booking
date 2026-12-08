@@ -110,9 +110,9 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 		return
 	}
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 
-	groups := s.cfg.GroupedWhere(func(res config.Resource) bool {
+	groups := s.conf().GroupedWhere(func(res config.Resource) bool {
 		return s.opened(v.Role.Preview(), res)
 	})
 	cards := make([]struct {
@@ -151,7 +151,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request, v *view) {
 // when the thing is next free.
 func (s *Server) cards(r *http.Request, v *view, resources []config.Resource) []resourceCard {
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	out := make([]resourceCard, 0, len(resources))
 	for _, res := range resources {
 		card := resourceCard{Resource: res, Rules: summarize(v.Lang, res)}
@@ -172,7 +172,7 @@ func (s *Server) cards(r *http.Request, v *view, resources []config.Resource) []
 // tools, say, each with its card, so a job can be planned around what is free.
 func (s *Server) handleCategory(w http.ResponseWriter, r *http.Request, v *view) {
 	var group *config.Group
-	groups := s.cfg.GroupedWhere(func(res config.Resource) bool { return s.opened(v.Role.Preview(), res) })
+	groups := s.conf().GroupedWhere(func(res config.Resource) bool { return s.opened(v.Role.Preview(), res) })
 	for i := range groups {
 		if groups[i].Category.ID == r.PathValue("id") && groups[i].Category.Name != "" {
 			group = &groups[i]
@@ -333,7 +333,7 @@ func (s *Server) rows(lang i18n.Lang, list []store.Booking, loc *time.Location) 
 	now := s.now()
 	out := make([]bookingRow, 0, len(list))
 	for _, b := range list {
-		res, ok := s.cfg.Resource(b.ResourceID)
+		res, ok := s.conf().Resource(b.ResourceID)
 		if !ok {
 			res = config.Resource{ID: b.ResourceID, Name: b.ResourceID}
 		}

@@ -43,7 +43,7 @@ func (s *Server) bookingLang(b store.Booking) i18n.Lang {
 // notifyCreated direct-messages the confirmation, with the calendar file
 // attached and a link that drops the booking into Google Calendar.
 func (s *Server) notifyCreated(b store.Booking, res config.Resource) {
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	lang := s.bookingLang(b)
 	l := string(lang)
 	ev := s.event(b, res, lang)
@@ -91,7 +91,7 @@ func (s *Server) notifyCaretakers(b store.Booking, res config.Resource, key stri
 	if !res.Rules.NotifyCaretakers || b.IsBlock() || !s.mm.Enabled() {
 		return
 	}
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	for _, username := range res.Rules.Caretakers {
 		if username == b.MMUsername {
 			continue
@@ -126,7 +126,7 @@ func (s *Server) notifyCancelled(b store.Booking, res config.Resource) {
 		// A lifted block is nobody's lost booking; the caretaker did it.
 		return
 	}
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	lang := s.bookingLang(b)
 	l := string(lang)
 	when := i18n.Interval(lang, b.Start.In(loc), b.End.In(loc))
@@ -147,7 +147,7 @@ func (s *Server) notifyCancelled(b store.Booking, res config.Resource) {
 // block, with the reason, so "the bike is gone" does not arrive as a bare
 // cancellation.
 func (s *Server) notifyBumped(b store.Booking, res config.Resource, block store.Booking) {
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	lang := s.bookingLang(b)
 	l := string(lang)
 	when := i18n.Interval(lang, b.Start.In(loc), b.End.In(loc))

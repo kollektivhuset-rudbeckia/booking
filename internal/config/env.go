@@ -32,6 +32,7 @@ func LoadRuntime() (Runtime, error) {
 		Password:      os.Getenv("BOOKING_PASSWORD"),
 		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
 		TestPassword:  os.Getenv("TEST_PASSWORD"),
+		Superadmins:   envList("SUPERADMINS"),
 		SessionMaxAge: time.Duration(envInt("SESSION_DAYS", 30)) * 24 * time.Hour,
 		TrustProxy:    envBool("TRUST_PROXY", true),
 		Mattermost: MattermostSettings{

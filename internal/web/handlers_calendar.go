@@ -153,7 +153,7 @@ func newLink(types []string, day time.Time) string {
 // picks lists what this reader could book that the type filters allow,
 // grouped the way the start page groups it, with links for one day.
 func (s *Server) picks(v *view, types []string, day time.Time) (groups []calPickGroup, n int) {
-	for _, g := range s.cfg.GroupedWhere(func(res config.Resource) bool {
+	for _, g := range s.conf().GroupedWhere(func(res config.Resource) bool {
 		return s.opened(v.Role.Preview(), res) && typesMatch(types, res)
 	}) {
 		pg := calPickGroup{Category: g.Category}
@@ -172,7 +172,7 @@ func (s *Server) picks(v *view, types []string, day time.Time) (groups []calPick
 // the something, and its booking page opens on that day. Otherwise the page
 // asks which.
 func (s *Server) handleCalendarNew(w http.ResponseWriter, r *http.Request, v *view) {
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	today := truncDay(s.now().In(loc), loc)
 	day := today
 	if t, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("datum"), loc); err == nil && t.After(today) {
@@ -300,7 +300,7 @@ func bookerKey(b store.Booking) string {
 }
 
 func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view) {
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	now := s.now().In(loc)
 	today := truncDay(now, loc)
 	q := r.URL.Query()
@@ -321,7 +321,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 	}
 	visible := map[string]shown{}
 	var order []string
-	for i, res := range s.cfg.Resources {
+	for i, res := range s.conf().Resources {
 		if !res.Active() || !s.opened(v.Role.Preview(), res) {
 			continue
 		}
@@ -466,7 +466,7 @@ func (s *Server) handleCalendar(w http.ResponseWriter, r *http.Request, v *view)
 	// The type filter: each category, with its resources under it, any
 	// number of them ticked.
 	var ticked []string
-	for _, g := range s.cfg.GroupedWhere(func(res config.Resource) bool { _, ok := visible[res.ID]; return ok }) {
+	for _, g := range s.conf().GroupedWhere(func(res config.Resource) bool { _, ok := visible[res.ID]; return ok }) {
 		if g.Category.ID != "ovrigt" {
 			opt := calOption{Value: "k-" + g.Category.ID, Label: g.Category.NameFor(l)}
 			opt.Selected = slices.Contains(f.Types, opt.Value)

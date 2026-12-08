@@ -13,6 +13,7 @@ services:
       # --- Optional ---------------------------------------------------------
       # Unlocks /admin, where every booking in the house is listed.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SUPERADMINS: ${SUPERADMINS:-}
       # A test login that also sees resources before their opening day.
       TEST_PASSWORD: ${TEST_PASSWORD:-}
       # Keeps sessions alive across a password change if you set it yourself.

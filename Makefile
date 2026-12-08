@@ -12,7 +12,7 @@ help: ## Show this help
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}'
 
 demo: ## Try the site out: example bookings, password "demo", needs only Go
-	@echo "→ http://localhost:8080   password: demo   admin: admin"
+	@echo "→ http://localhost:8080   password: demo   admin roles: http://localhost:8080/admin/login"
 	@DB_PATH=$${DB_PATH:-data/demo.db} go run ./cmd/server -demo  
 demo-docker: ## Same, but in a container, with nothing installed but Docker
 	@echo "→ http://localhost:8080   password: demo   admin: admin"

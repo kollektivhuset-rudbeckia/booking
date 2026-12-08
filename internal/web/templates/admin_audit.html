@@ -1,0 +1,62 @@
+{{define "content"}}
+{{template "adminnav" .}}
+<header class="resource-head">
+	<h1>{{t "audit.title"}}</h1>
+	<p class="lede">{{if .Admin.Super}}{{t "audit.lede.super"}}{{else}}{{t "audit.lede"}}{{end}}</p>
+</header>
+
+<section class="panel">
+	<form method="get" action="/admin/logg" class="filter-form">
+		<div class="field">
+			<label for="vem">{{t "audit.who"}}</label>
+			<select id="vem" name="vem">
+				<option value="">{{t "all"}}</option>
+				{{range .Data.Actors}}<option value="{{.}}" {{if eq $.Data.Who .}}selected{{end}}>{{.}}</option>{{end}}
+			</select>
+		</div>
+		<div class="field">
+			<label for="vad">{{t "audit.what"}}</label>
+			<select id="vad" name="vad">
+				<option value="">{{t "all"}}</option>
+				{{range .Data.Actions}}<option value="{{.}}" {{if eq $.Data.What .}}selected{{end}}>{{auditKind .}}</option>{{end}}
+			</select>
+		</div>
+		<div class="field">
+			<label for="kategori">{{t "adminres.category"}}</label>
+			<select id="kategori" name="kategori">
+				<option value="">{{t "all"}}</option>
+				{{range .Data.Categories}}<option value="{{.ID}}" {{if eq $.Data.Category .ID}}selected{{end}}>{{catName .}}</option>{{end}}
+			</select>
+		</div>
+		<div class="filter-actions">
+			<button type="submit" class="button">{{t "admin.apply"}}</button>
+			<a class="button ghost" href="/admin/logg">{{t "admin.clear"}}</a>
+		</div>
+	</form>
+</section>
+
+<section class="panel">
+	{{if .Data.Entries}}
+	<div class="table-wrap">
+		<table class="table">
+			<thead><tr><th>{{t "admin.when"}}</th><th>{{t "audit.who"}}</th><th>{{t "audit.what"}}</th><th>{{t "audit.target"}}</th><th>{{t "adminres.category"}}</th><th></th></tr></thead>
+			<tbody>
+			{{range .Data.Entries}}
+			<tr>
+				<td class="nowrap">{{isoDate (local .At)}} {{clock (local .At)}}</td>
+				<td><strong>{{.Actor}}</strong></td>
+				<td><span class="audit-action audit-{{auditVerb .Action}}">{{auditAction .Action}}</span></td>
+				<td><code>{{.Target}}</code></td>
+				<td>{{range .Scopes}}<span class="chip">{{catLabel .}}</span> {{end}}</td>
+				<td class="right">{{if or .Before .After}}<a class="quiet-link" href="/admin/logg/{{.ID}}">{{t "audit.show"}}</a>{{end}}</td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="empty">{{t "audit.empty"}}</p>
+	{{end}}
+</section>
+{{end}}
+{{template "base" .}}

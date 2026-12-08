@@ -259,3 +259,78 @@ func ID() string {
 	}
 	return base64.RawURLEncoding.EncodeToString(b)
 }
+
+// --- admins ------------------------------------------------------------------
+//
+// The house password says somebody lives here; it does not say who. Looking
+// after the bikes, the tools or the guest rooms is given to named people, so
+// an admin logs in as themselves: with a one-time link the house's Mattermost
+// bot sends to their own account. The session that link opens is a cookie of
+// its own, shorter-lived than the house one, carrying the Mattermost username.
+// What that username may do is looked up on every request, so taking a grant
+// away needs no logout.
+
+const adminCookie = "rb_admin"
+
+// AdminSessionLength is how long an admin stays logged in.
+const AdminSessionLength = 12 * time.Hour
+
+// IssueAdmin logs an admin in as a Mattermost username.
+func (g *Guard) IssueAdmin(w http.ResponseWriter, username string) {
+	exp := time.Now().Add(AdminSessionLength)
+	// The username goes in encoded: Mattermost allows dots in it, and the
+	// signed value is split on dots.
+	payload := "admin~" + base64.RawURLEncoding.EncodeToString([]byte(username))
+	http.SetCookie(w, &http.Cookie{
+		Name:     adminCookie,
+		Value:    g.sign(payload, exp),
+		Path:     "/",
+		Expires:  exp,
+		MaxAge:   int(AdminSessionLength.Seconds()),
+		HttpOnly: true,
+		Secure:   g.secure,
+		// Lax, like the house session: a form posted from another site
+		// arrives without it.
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// AdminUser is the username of the logged-in admin, or "".
+func (g *Guard) AdminUser(r *http.Request) string {
+	c, err := r.Cookie(adminCookie)
+	if err != nil {
+		return ""
+	}
+	payload, ok := g.verify(c.Value)
+	if !ok {
+		return ""
+	}
+	enc, ok := strings.CutPrefix(payload, "admin~")
+	if !ok {
+		return ""
+	}
+	b, err := base64.RawURLEncoding.DecodeString(enc)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+// ClearAdmin logs the admin out, leaving the house session as it was.
+func (g *Guard) ClearAdmin(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     adminCookie,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   g.secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// HashToken is what is stored for a one-time login link: never the link.
+func HashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}

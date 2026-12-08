@@ -25,7 +25,7 @@ func (s *Server) handleCreateBooking(w http.ResponseWriter, r *http.Request, v *
 		return
 	}
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 
 	form := bookingForm{
 		Name:      strings.TrimSpace(r.FormValue("name")),
@@ -157,11 +157,11 @@ func (s *Server) handleBooking(w http.ResponseWriter, r *http.Request, v *view) 
 		s.errorPage(w, r, http.StatusNotFound, "error.nobooking", "error.oldlink")
 		return
 	}
-	res, known := s.cfg.Resource(b.ResourceID)
+	res, known := s.conf().Resource(b.ResourceID)
 	if !known {
 		res = config.Resource{ID: b.ResourceID, Name: b.ResourceID}
 	}
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	ev := s.event(b, res, v.Lang)
 
 	rows := s.rows(v.Lang, []store.Booking{b}, loc)
@@ -184,7 +184,7 @@ func (s *Server) handleBookingICS(w http.ResponseWriter, r *http.Request, v *vie
 		http.NotFound(w, r)
 		return
 	}
-	res, ok := s.cfg.Resource(b.ResourceID)
+	res, ok := s.conf().Resource(b.ResourceID)
 	if !ok {
 		res = config.Resource{ID: b.ResourceID, Name: b.ResourceID}
 	}
@@ -192,7 +192,7 @@ func (s *Server) handleBookingICS(w http.ResponseWriter, r *http.Request, v *vie
 	data := ical.Calendar(res.NameFor(string(lang)), []ical.Event{s.event(b, res, lang)})
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+
-		ical.Filename(res.ID, b.Start.In(s.cfg.Location()))+"\"")
+		ical.Filename(res.ID, b.Start.In(s.conf().Location()))+"\"")
 	w.Write(data)
 }
 
@@ -203,7 +203,7 @@ func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request, v *view) {
 		s.errorPage(w, r, http.StatusNotFound, "error.nobooking", "error.alreadygone")
 		return
 	}
-	res, ok := s.cfg.Resource(b.ResourceID)
+	res, ok := s.conf().Resource(b.ResourceID)
 	if !ok {
 		res = config.Resource{ID: b.ResourceID, Name: b.ResourceID}
 	}
@@ -214,11 +214,21 @@ func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request, v *view) {
 	// one who fixed the bike is not always the one who took it out.
 	own := v.Ident.MMUsername != "" && store.Member(v.Ident.MMUsername) == b.MMUsername
 	caretaker := b.IsBlock() && res.Rules.Caretaker(v.Ident.MMUsername)
-	if token != b.CancelToken && !own && !caretaker && !v.Role.Admin() {
+	if token != b.CancelToken && !own && !caretaker && !v.ManagesResource(res) {
 		s.errorPage(w, r, http.StatusForbidden, "error.nocancel", "error.nocancel.how")
 		return
 	}
-	if err := s.store.Cancel(r.Context(), id, b.CancelToken, true, s.now()); err != nil {
+	// Cancelled on the strength of an admin role alone: that goes in the
+	// audit log, like a cancellation from the admin view.
+	var cancelErr error
+	if token != b.CancelToken && !own && !caretaker {
+		entry := s.audit(r, v, "booking.cancel", b.ID, res.Category)
+		entry.Before = bookingSummary(b, res, s.conf().Location())
+		cancelErr = s.store.CancelAudited(r.Context(), id, s.now(), entry)
+	} else {
+		cancelErr = s.store.Cancel(r.Context(), id, b.CancelToken, true, s.now())
+	}
+	if cancelErr != nil {
 		s.errorPage(w, r, http.StatusConflict, "error.nocancel", "error.nocancel.done")
 		return
 	}
@@ -234,7 +244,7 @@ func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request, v *view) {
 }
 
 func (s *Server) handleMyBookings(w http.ResponseWriter, r *http.Request, v *view) {
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 
 	// Whose bookings? The remembered account by default, or whoever the field
 	// names. That is looked up the same way the booking form does it, so a
@@ -280,7 +290,7 @@ func (s *Server) handleResourceFeed(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	res, ok := s.cfg.Resource(r.PathValue("id"))
+	res, ok := s.conf().Resource(r.PathValue("id"))
 	if !ok || !s.opened(preview, res) {
 		http.NotFound(w, r)
 		return
@@ -288,7 +298,7 @@ func (s *Server) handleResourceFeed(w http.ResponseWriter, r *http.Request) {
 	// A feed is subscribed to by a calendar, not read by a browser, so it is
 	// written in the deployment's own language rather than a reader's.
 	lang := s.defaultLang()
-	s.writeFeed(w, r, s.cfg.Site.Title+" – "+res.NameFor(string(lang)), res.ID, preview)
+	s.writeFeed(w, r, s.conf().Site.Title+" – "+res.NameFor(string(lang)), res.ID, preview)
 }
 
 // handleHouseFeed is every resource's bookings in one calendar: the whole
@@ -298,7 +308,7 @@ func (s *Server) handleHouseFeed(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.writeFeed(w, r, s.cfg.Site.Title, "", preview)
+	s.writeFeed(w, r, s.conf().Site.Title, "", preview)
 }
 
 // writeFeed renders the bookings of one resource, or of all of them when
@@ -313,7 +323,7 @@ func (s *Server) writeFeed(w http.ResponseWriter, r *http.Request, name, resourc
 	lang := s.defaultLang()
 	events := make([]ical.Event, 0, len(list))
 	for _, b := range list {
-		res, ok := s.cfg.Resource(b.ResourceID)
+		res, ok := s.conf().Resource(b.ResourceID)
 		if !ok || !s.opened(preview, res) {
 			// Something since removed from the configuration, or not yet
 			// opened to whoever holds this address.

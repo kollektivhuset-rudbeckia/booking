@@ -1,0 +1,121 @@
+{{define "content"}}
+{{template "adminnav" .}}
+<header class="resource-head">
+	<h1>{{t "adminres.title"}}</h1>
+	<p class="lede">{{if .Admin.Super}}{{t "adminres.lede.super"}}{{else}}{{t "adminres.lede"}}{{end}}</p>
+	{{if .Admin.Super}}
+	<p class="head-links">
+		<a class="quiet-link" href="/admin/resurser/export.yaml">{{t "adminres.export"}}</a>
+	</p>
+	{{end}}
+</header>
+
+{{with .Data.Categories}}
+<section class="panel" id="kategorier">
+	<div class="panel-head">
+		<h2>{{t "admincat.title"}}</h2>
+		<a class="button primary" href="/admin/kategori/ny">{{t "admincat.new"}}</a>
+	</div>
+	<p class="hint">{{t "admincat.lede"}}</p>
+	<div class="table-wrap">
+		<table class="table">
+			<thead><tr><th>{{t "adminres.category"}}</th><th class="right">{{t "admincat.count"}}</th><th>{{t "admincat.admins"}}</th><th></th></tr></thead>
+			<tbody>
+			{{range .}}
+			<tr>
+				<td><a href="/admin/kategori/{{.Category.ID}}"><strong>{{with .Category.Emoji}}{{.}} {{end}}{{catName .Category}}</strong></a>{{if .Category.Collapse}} <span class="chip">{{t "admincat.collapsed"}}</span>{{end}}{{if .Category.Hidden}} <span class="badge badge-busy" title="{{t "admincat.hidden.title"}}">{{t "admincat.hidden"}}</span>{{end}}<br><small class="muted"><code>{{.Category.ID}}</code></small></td>
+				<td class="right"><a class="quiet-link" href="#kat-{{.Category.ID}}">{{.Resources}}</a></td>
+				<td>{{range .Admins}}<span class="chip">@{{.}}</span> {{else}}<span class="muted">{{t "admincat.noadmins"}}</span>{{end}}</td>
+				<td class="right nowrap"><div class="row-actions end">
+					<form method="post" action="/admin/kategori/{{.Category.ID}}/flytta" class="inline">
+						<input type="hidden" name="riktning" value="upp">
+						<button type="submit" class="icon-button" title="{{t "adminres.up"}}" aria-label="{{t "adminres.up"}}">↑</button>
+					</form>
+					<form method="post" action="/admin/kategori/{{.Category.ID}}/flytta" class="inline">
+						<input type="hidden" name="riktning" value="ner">
+						<button type="submit" class="icon-button" title="{{t "adminres.down"}}" aria-label="{{t "adminres.down"}}">↓</button>
+					</form>
+					<a class="quiet-link" href="/admin/kategori/{{.Category.ID}}">{{t "adminres.edit"}}</a>
+					<form method="post" action="/admin/kategori/{{.Category.ID}}/synlighet" class="inline"{{if not .Category.Hidden}}{{if .Resources}} data-confirm="{{t "admincat.hide.confirm" (catName .Category)}}"{{end}}{{end}}>
+						{{if .Category.Hidden}}
+						<input type="hidden" name="synlighet" value="visa">
+						<button type="submit" class="link-button">{{t "admincat.show"}}</button>
+						{{else}}
+						<input type="hidden" name="synlighet" value="dolj">
+						<button type="submit" class="link-button">{{t "admincat.hide"}}</button>
+						{{end}}
+					</form>
+					{{if .Resources}}
+					<span class="muted" title="{{t "admincat.notempty.how"}}">{{t "admincat.notempty.short"}}</span>
+					{{else}}
+					<form method="post" action="/admin/kategori/{{.Category.ID}}/ta-bort" class="inline" data-confirm="{{t "adminres.remove.confirm" (catName .Category)}}">
+						<button type="submit" class="link-button danger-text">{{t "adminres.remove"}}</button>
+					</form>
+					{{end}}
+				</div></td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+	</div>
+	<p class="hint"><a class="quiet-link" href="/admin/behorigheter">{{t "admincat.toaccess"}}</a></p>
+</section>
+{{end}}
+
+{{range $gi, $g := .Data.Groups}}
+<section class="panel" id="kat-{{$g.Category.ID}}">
+	<div class="panel-head">
+		<h2>{{if $g.Loose}}{{t "index.other"}}{{else}}{{with $g.Category.Emoji}}{{.}} {{end}}{{catName $g.Category}}{{if $g.Category.Hidden}} <span class="badge badge-busy">{{t "admincat.hidden"}}</span>{{end}}{{end}}</h2>
+		<div class="row-actions">
+			{{if not $g.Loose}}
+			<a class="quiet-link" href="/admin/kategori/{{$g.Category.ID}}">{{t "admincat.edit"}}</a>
+			<a class="button primary" href="/admin/resurs/ny?kategori={{$g.Category.ID}}">{{t "adminres.add"}}</a>
+			{{end}}
+		</div>
+	</div>
+	{{if $g.Category.Hidden}}<p class="hint">{{t "admincat.hidden.note"}}</p>{{end}}
+	{{if $g.Resources}}
+	<div class="table-wrap">
+		<table class="table">
+			<thead><tr><th>{{t "admin.resource"}}</th><th>{{t "adminres.mode"}}</th><th>{{t "adminres.state"}}</th><th>{{t "adminres.caretakers"}}</th><th></th></tr></thead>
+			<tbody>
+			{{range $g.Resources}}
+			<tr id="{{.ID}}" {{if not .Active}}class="is-cancelled"{{end}}>
+				<td><a href="/admin/resurs/{{.ID}}"><strong>{{with .Emoji}}{{.}} {{end}}{{resName .}}</strong></a><br><small class="muted"><code>{{.ID}}</code></small></td>
+				<td>{{if eq .Rules.Mode "days"}}{{t "adminres.mode.days"}}{{else}}{{t "adminres.mode.hours"}}{{end}}</td>
+				<td>{{if not .On}}<span class="badge badge-busy">{{t "adminres.off"}}</span>{{else if .CategoryHidden}}<span class="badge badge-busy">{{t "admincat.hidden.res"}}</span>{{else if not (.Open $.Data.Now)}}<span class="badge badge-block">{{t "adminres.opens" .Opens}}</span>{{else}}<span class="badge badge-free">{{t "adminres.on"}}</span>{{end}}</td>
+				<td>{{range .Rules.Caretakers}}<span class="chip">@{{.}}</span> {{else}}<span class="muted">–</span>{{end}}</td>
+				<td class="right nowrap"><div class="row-actions end">
+					<form method="post" action="/admin/resurs/{{.ID}}/flytta" class="inline">
+						<input type="hidden" name="riktning" value="upp">
+						<button type="submit" class="icon-button" title="{{t "adminres.up"}}" aria-label="{{t "adminres.up"}}">↑</button>
+					</form>
+					<form method="post" action="/admin/resurs/{{.ID}}/flytta" class="inline">
+						<input type="hidden" name="riktning" value="ner">
+						<button type="submit" class="icon-button" title="{{t "adminres.down"}}" aria-label="{{t "adminres.down"}}">↓</button>
+					</form>
+					<a class="quiet-link" href="/admin/resurs/{{.ID}}">{{t "adminres.edit"}}</a>
+					<form method="post" action="/admin/resurs/{{.ID}}/synlighet" class="inline">
+						{{if .On}}
+						<input type="hidden" name="synlighet" value="dolj">
+						<button type="submit" class="link-button" title="{{t "adminres.hide.title"}}">{{t "admincat.hide"}}</button>
+						{{else}}
+						<input type="hidden" name="synlighet" value="visa">
+						<button type="submit" class="link-button" title="{{t "adminres.show.title"}}">{{t "admincat.show"}}</button>
+						{{end}}
+					</form>
+				</div></td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="empty">{{t "adminres.empty"}}</p>
+	{{end}}
+</section>
+{{else}}
+<p class="empty">{{t "adminres.nothing"}}</p>
+{{end}}
+{{end}}
+{{template "base" .}}

@@ -25,7 +25,7 @@ import (
 // has never booked from this device has to make a booking first, or be the
 // administrator.
 func (s *Server) canBlock(v *view, res config.Resource) bool {
-	return v.Role.Admin() || res.Rules.Caretaker(v.Ident.MMUsername)
+	return v.ManagesResource(res) || res.Rules.Caretaker(v.Ident.MMUsername)
 }
 
 // blockForm carries the caretaker's fields back into the page when a
@@ -71,7 +71,7 @@ func (s *Server) handleCreateBlock(w http.ResponseWriter, r *http.Request, v *vi
 		return
 	}
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	form := blockForm{
 		Member: strings.TrimSpace(r.FormValue("medlem")),
 		From:   strings.TrimSpace(r.FormValue("fran")),
@@ -85,7 +85,7 @@ func (s *Server) handleCreateBlock(w http.ResponseWriter, r *http.Request, v *vi
 		Resource:   res,
 		Reason:     form.Reason,
 		MMUsername: who.Username,
-		Admin:      v.Role.Admin(),
+		Admin:      v.ManagesResource(res),
 	}
 	if t, err := time.ParseInLocation("2006-01-02", form.From, loc); err == nil {
 		req.From = t
@@ -157,7 +157,7 @@ func (s *Server) handleCreateBlock(w http.ResponseWriter, r *http.Request, v *vi
 // place, so lifting one is on the same page as putting one in.
 func (s *Server) renderBlockPage(w http.ResponseWriter, r *http.Request, v *view, res config.Resource, form blockForm, errs []booking.Error, conflicts []bookingRow, extra map[string]any, status int) {
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	list, err := s.store.Search(r.Context(), store.Filter{
 		ResourceID: res.ID, Kind: store.KindBlock, Status: store.StatusConfirmed,
 		From: &now, Ascending: true,

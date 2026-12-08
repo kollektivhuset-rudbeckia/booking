@@ -78,7 +78,7 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request, v *view) {
 		return
 	}
 	v.Title = i18n.T(v.Lang, "stats.title")
-	v.Data = s.buildStats(v.Lang, list, s.cfg.Location())
+	v.Data = s.buildStats(v.Lang, list, s.conf().Location())
 	s.render(w, r, http.StatusOK, "stats.html", v)
 }
 
@@ -88,7 +88,7 @@ func (s *Server) buildStats(lang i18n.Lang, list []store.Booking, loc *time.Loca
 	p := statsPage{RegularOver: regularOver}
 	l := string(lang)
 	resource := func(id string) config.Resource {
-		if res, ok := s.cfg.Resource(id); ok {
+		if res, ok := s.conf().Resource(id); ok {
 			return res
 		}
 		return config.Resource{ID: id, Name: id}
@@ -109,7 +109,7 @@ func (s *Server) buildStats(lang i18n.Lang, list []store.Booking, loc *time.Loca
 	// What has not opened yet is left out altogether: bookings made while
 	// trying a room out are not the house's habits.
 	unopened := func(id string) bool {
-		res, ok := s.cfg.Resource(id)
+		res, ok := s.conf().Resource(id)
 		return ok && !s.opened(false, res)
 	}
 
@@ -242,7 +242,7 @@ func (s *Server) buildStats(lang i18n.Lang, list []store.Booking, loc *time.Loca
 	// been removed from the configuration but still has history.
 	var resBars []bar
 	seen := map[string]bool{}
-	for _, res := range s.cfg.Resources {
+	for _, res := range s.conf().Resources {
 		seen[res.ID] = true
 		if unopened(res.ID) || (perRes[res.ID] == 0 && !res.Active()) {
 			continue

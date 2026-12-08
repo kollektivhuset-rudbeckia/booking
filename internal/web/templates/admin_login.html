@@ -1,0 +1,51 @@
+{{define "content"}}
+<section class="auth">
+	<div class="auth-card">
+		<h1>{{t "adminlogin.title"}}</h1>
+		{{with .Flash}}<p class="alert alert-error" role="alert">{{.}}</p>{{end}}
+		{{if .Data.Sent}}
+		<div class="alert alert-ok" role="status">
+			<strong>{{t "adminlogin.sent" .Data.Sent}}</strong>
+			<p>{{t "adminlogin.sent.how"}}</p>
+		</div>
+		{{else}}
+		<p class="lede">{{t "adminlogin.lede"}}</p>
+		{{end}}
+		<form method="post" action="/admin/login" class="stack">
+			<input type="hidden" name="next" value="{{.Data.Next}}">
+			<div class="field">
+				<label for="username">{{t "adminlogin.username"}} <small>Mattermost</small></label>
+				<div class="member-field">
+					<span class="member-at" aria-hidden="true">@</span>
+					<input id="username" name="username" type="text" required autocomplete="username"
+					       spellcheck="false" autocapitalize="none" value="{{.Data.Username}}" placeholder="{{t "grants.username.ph"}}">
+				</div>
+			</div>
+			<button type="submit" class="button primary">{{t "adminlogin.send"}}</button>
+		</form>
+
+		{{with .Data.DemoAdmins}}
+		<div class="demo-logins">
+			<h2>{{t "adminlogin.demo"}}</h2>
+			<p class="hint">{{t "adminlogin.demo.how"}}</p>
+			<ul>
+				{{range .}}
+				<li>
+					<form method="post" action="/admin/login/demo" class="inline">
+						<input type="hidden" name="username" value="{{.Username}}">
+						<input type="hidden" name="next" value="{{$.Data.Next}}">
+						<button type="submit" class="button ghost">@{{.Username}}</button>
+					</form>
+					<span class="demo-role">
+						{{if .Super}}<span class="badge badge-live">{{t "grants.super"}}</span>{{end}}
+						{{range .Cats}}<span class="chip">{{with .Emoji}}{{.}} {{end}}{{catName .}}</span> {{end}}
+					</span>
+				</li>
+				{{end}}
+			</ul>
+		</div>
+		{{end}}
+	</div>
+</section>
+{{end}}
+{{template "base" .}}

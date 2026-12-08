@@ -1,0 +1,87 @@
+{{define "scopeboxes"}}
+{{/* The checkboxes for one admin: superadmin, then a box per category. */}}
+<label class="checkbox scope-box"><input type="checkbox" name="scope" value="*" {{if .Super}}checked{{end}} {{if .Lock}}disabled{{end}}> <span class="badge badge-live">{{t "grants.super"}}</span></label>
+{{$cats := .Cats}}
+{{range .All}}
+<label class="checkbox scope-box"><input type="checkbox" name="scope" value="{{.ID}}" {{if index $cats .ID}}checked{{end}}> {{with .Emoji}}{{.}} {{end}}{{catName .}}</label>
+{{end}}
+{{end}}
+
+{{define "content"}}
+{{template "adminnav" .}}
+<header class="resource-head">
+	<h1>{{t "grants.title"}}</h1>
+	<p class="lede">{{t "grants.lede"}}</p>
+</header>
+
+{{with .Data.Errors}}
+<div class="alert alert-error" role="alert">
+	<strong>{{t "adminres.failed"}}</strong>
+	<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+
+<section class="panel">
+	<div class="panel-head"><h2>{{t "grants.admins"}}</h2></div>
+	<div class="table-wrap">
+		<table class="table grants-table">
+			<thead><tr><th>{{t "grants.who"}}</th><th>{{t "grants.may"}}</th><th>{{t "grants.since"}}</th><th></th></tr></thead>
+			<tbody>
+			{{range .Data.Rows}}
+			{{$row := .}}
+			<tr>
+				<td><strong>@{{.Username}}</strong>{{if .Self}} <small class="muted">{{t "grants.you"}}</small>{{end}}</td>
+				<td>
+					<form method="post" action="/admin/behorigheter" id="g-{{.Username}}" class="scope-form">
+						<input type="hidden" name="username" value="{{.Username}}">
+						{{template "scopeboxes" (dict "Super" .Super "Lock" .FromEnv "Cats" .Cats "All" $.Data.Categories)}}
+						{{if .FromEnv}}<small class="hint">{{t "grants.fromenv"}}</small>{{end}}
+					</form>
+				</td>
+				<td>{{if .GrantedBy}}<small class="muted">{{isoDate (local .GrantedAt)}} · {{.GrantedBy}}</small>{{else}}<small class="muted">SUPERADMINS</small>{{end}}</td>
+				<td class="right nowrap">
+					<button type="submit" form="g-{{.Username}}" class="button ghost">{{t "adminres.save"}}</button>
+					{{if and (not .Self) (not .FromEnv)}}
+					<form method="post" action="/admin/behorigheter" class="inline" data-confirm="{{t "grants.remove.confirm" .Username}}">
+						<input type="hidden" name="username" value="{{.Username}}">
+						<button type="submit" class="link-button danger-text">{{t "grants.remove"}}</button>
+					</form>
+					{{end}}
+				</td>
+			</tr>
+			{{else}}
+			<tr><td colspan="4" class="empty">{{t "grants.none"}}</td></tr>
+			{{end}}
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<section class="panel">
+	<div class="panel-head"><h2>{{t "grants.add"}}</h2></div>
+	<form method="post" action="/admin/behorigheter" class="stack">
+		<input type="hidden" name="ny" value="1">
+		<div class="field narrow">
+			<label for="new-username">{{t "adminlogin.username"}} <small>Mattermost</small></label>
+			<div class="member-field">
+				<span class="member-at" aria-hidden="true">@</span>
+				<input id="new-username" name="username" type="text" required spellcheck="false" autocapitalize="none" value="{{.Data.NewUser}}" placeholder="{{t "grants.username.ph"}}">
+			</div>
+			{{if not .Data.BotOn}}<small class="hint">{{t "grants.nobot"}}</small>{{end}}
+		</div>
+		<div class="scope-form">
+			{{template "scopeboxes" (dict "Super" (index .Data.NewScopes "*") "Lock" false "Cats" .Data.NewScopes "All" .Data.Categories)}}
+		</div>
+		<div class="form-actions"><button type="submit" class="button primary">{{t "grants.addbutton"}}</button></div>
+	</form>
+</section>
+
+<section class="panel">
+	<div class="panel-head"><h2>{{t "grants.what"}}</h2></div>
+	<ul class="plain-list">
+		<li><span class="badge badge-live">{{t "grants.super"}}</span> {{t "grants.what.super"}}</li>
+		<li><span class="chip">{{t "grants.category"}}</span> {{t "grants.what.category"}}</li>
+	</ul>
+</section>
+{{end}}
+{{template "base" .}}

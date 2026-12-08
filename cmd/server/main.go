@@ -92,8 +92,10 @@ func check(log *slog.Logger) error {
 		"bookable", active)
 	for _, r := range cfg.Resources {
 		state := "bookable"
-		if !r.Active() {
+		if !r.On() {
 			state = "disabled"
+		} else if r.CategoryHidden() {
+			state = "category hidden"
 		} else if !r.Open(time.Now()) {
 			state = "opens " + r.Opens
 		}
@@ -123,16 +125,6 @@ func run(log *slog.Logger) error {
 	}
 	defer st.Close()
 
-	if rt.Demo {
-		n, err := demo.Seed(context.Background(), st, cfg, time.Now())
-		if err != nil {
-			return fmt.Errorf("seed demo data: %w", err)
-		}
-		log.Warn("DEMO MODE — do not use this for a real house",
-			"password", rt.Password, "admin_password", rt.AdminPassword,
-			"seeded_bookings", n, "database", rt.DBPath)
-	}
-
 	secure := strings.HasPrefix(rt.BaseURL, "https://")
 	guard := auth.New(rt.Password, rt.AdminPassword, rt.SessionSecret, rt.SessionMaxAge, secure).
 		WithTester(rt.TestPassword)
@@ -159,9 +151,28 @@ func run(log *slog.Logger) error {
 		log.Warn("ADMIN_PASSWORD is not set; the /admin view is unavailable")
 	}
 
+	// The server reads the catalogue from the database, importing it from
+	// config.yaml the first time. Demo bookings go in after that, against the
+	// catalogue as the database has it.
 	srv, err := web.New(cfg, rt, st, guard, bot, log)
 	if err != nil {
 		return err
+	}
+	if rt.Demo {
+		n, err := demo.Seed(context.Background(), st, srv.Config(), time.Now())
+		if err != nil {
+			return fmt.Errorf("seed demo data: %w", err)
+		}
+		admins, err := demo.SeedAdmins(context.Background(), st, srv.Config(), time.Now())
+		if err != nil {
+			return fmt.Errorf("seed demo admins: %w", err)
+		}
+		log.Warn("DEMO MODE — do not use this for a real house",
+			"password", rt.Password, "admin_password", rt.AdminPassword,
+			"seeded_bookings", n, "seeded_admins", admins, "database", rt.DBPath)
+	}
+	if len(rt.Superadmins) > 0 {
+		log.Info("superadmins from SUPERADMINS", "users", strings.Join(rt.Superadmins, ","))
 	}
 
 	httpSrv := &http.Server{

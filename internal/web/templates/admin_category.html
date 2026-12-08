@@ -1,0 +1,69 @@
+{{define "content"}}
+{{$f := .Data.Form}}
+{{template "adminnav" .}}
+<nav class="crumbs">
+	<a href="/admin/resurser">{{t "adminres.title"}}</a> <span aria-hidden="true">/</span>
+	<span>{{if .Data.New}}{{t "admincat.new"}}{{else}}{{$f.Name}}{{end}}</span>
+</nav>
+<header class="resource-head">
+	<h1>{{if .Data.New}}{{t "admincat.new"}}{{else}}{{with $f.Emoji}}{{.}} {{end}}{{$f.Name}}{{end}}</h1>
+</header>
+
+{{with .Data.Errors}}
+<div class="alert alert-error" role="alert">
+	<strong>{{t "adminres.failed"}}</strong>
+	<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+
+<form method="post" action="{{if .Data.New}}/admin/kategori/ny{{else}}/admin/kategori/{{$f.ID}}{{end}}" class="admin-form">
+	<section class="panel">
+		<div class="field-grid">
+			<div class="field">
+				<label for="id">{{t "adminres.id"}}</label>
+				{{if .Data.New}}
+				<input id="id" name="id" type="text" required pattern="[a-z0-9][a-z0-9\-]*" value="{{$f.ID}}" spellcheck="false" autocapitalize="none" placeholder="{{t "admincat.id.ph"}}">
+				<small class="hint">{{t "adminres.id.hint"}}</small>
+				{{else}}
+				<input id="id" type="text" value="{{$f.ID}}" disabled>
+				<small class="hint">{{t "adminres.id.fixed"}}</small>
+				{{end}}
+			</div>
+			<div class="field">
+				<label for="emoji">{{t "adminres.emoji"}}</label>
+				<input id="emoji" name="emoji" type="text" value="{{$f.Emoji}}" maxlength="16" placeholder="🧰">
+				<small class="hint">{{t "adminres.emoji.hint"}}</small>
+			</div>
+		</div>
+		<div class="field-grid two">
+			{{template "textpair" (dict "Name" "name" "Label" "adminres.name" "SV" $f.Name "EN" $f.NameEN "Required" true "Ph" "admincat.name.ph" "PhEN" "admincat.name.ph.en")}}
+			{{template "textpair" (dict "Name" "description" "Label" "adminres.description" "SV" $f.Description "EN" $f.DescriptionEN "Long" true "Ph" "admincat.description.ph" "PhEN" "admincat.description.ph.en")}}
+			<div class="field field-wide">
+				<label for="link">{{t "admincat.link"}} <small>{{t "optional"}}</small></label>
+				<input id="link" name="link" type="url" value="{{$f.Link}}" placeholder="https://chat.rudbeckia.nu/rudbeckia/channels/...">
+			</div>
+			{{template "textpair" (dict "Name" "link_text" "Label" "admincat.linktext" "SV" $f.LinkText "EN" $f.LinkTextEN "Ph" "admincat.linktext.ph" "PhEN" "admincat.linktext.ph.en")}}
+		</div>
+		<label class="checkbox">
+			<input type="checkbox" name="collapse" value="1" {{if $f.Collapse}}checked{{end}}>
+			{{t "admincat.collapse"}}
+		</label>
+	</section>
+	<div class="form-actions sticky-actions">
+		<button type="submit" class="button primary">{{if .Data.New}}{{t "adminres.create"}}{{else}}{{t "adminres.save"}}{{end}}</button>
+		<a class="button ghost" href="/admin/resurser">{{t "cancel"}}</a>
+	</div>
+</form>
+
+{{if and (not .Data.New) .Admin.Super}}
+<section class="panel danger-zone">
+	<div class="panel-head"><h2>{{t "admincat.remove"}}</h2></div>
+	<p class="hint">{{t "admincat.remove.hint"}}</p>
+	<form method="post" action="/admin/kategori/{{$f.ID}}/ta-bort" class="inline" data-confirm="{{t "adminres.remove.confirm" $f.Name}}">
+		<button type="submit" class="button ghost danger-text">{{t "admincat.remove"}}</button>
+	</form>
+</section>
+{{end}}
+{{if not .Data.New}}{{template "history" .Data.History}}{{end}}
+{{end}}
+{{template "base" .}}

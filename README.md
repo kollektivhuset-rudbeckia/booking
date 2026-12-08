@@ -40,7 +40,7 @@ docker compose -f docker-compose.demo.yml up
 | | |
 |---|---|
 | Lösenord | `demo` — redan ifyllt i formuläret |
-| Administratör | `admin` — visar allas bokningar under **Alla bokningar** |
+| Administratörsroller | <http://localhost:8080/admin/login> — välj `@simm` (cyklar), `@kyle-gervers` (verktyg), `@gabor` (båda), `@vaktmastare` (gästrum och lokaler) eller `@mikael.ostberg` (superadmin) |
 
 Demon säger tydligt ifrån med en banner på varje sida, och all data ligger i
 minnet: stoppar du containern är allt borta. Kör aldrig `DEMO=true` skarpt —
@@ -151,10 +151,73 @@ används `site.language`.
 
 ---
 
+## Administratörer
+
+Det som går att boka sköts under **Admin** på sajten, inte i `config.yaml`.
+Varje administratör loggar in som sig själv och får bara ändra det hen är
+ansvarig för.
+
+| Roll | Får |
+|---|---|
+| **Superadmin** | allt: alla kategorier, lägga till, dölja, visa och ta bort kategorier, behörigheterna, hela loggen, export |
+| **Kategori** (t.ex. Cyklar) | kategorins texter och allt i den: lägga till, ändra, dölja och visa, ta bort, flytta. Ser och avbokar dess bokningar. Läser loggen för den |
+
+En person kan ha flera kategorier. Så här ser huset ut:
+
+| Vem | Ansvarar för |
+|---|---|
+| `@simm` | Cyklar |
+| `@kyle-gervers` | Verktyg |
+| `@gabor` | Cyklar, Verktyg |
+
+**Inloggning.** `/admin/login` → skriv ditt Mattermost-användarnamn → boten
+skickar en länk (15 min, en gång) → klicka **Logga in**. Länken loggar inte in
+när den bara öppnas, så Mattermosts länkförhandsvisning kan inte använda den.
+Behörigheterna läses vid varje klick: tas en bort gäller det direkt.
+
+**Första superadmin** sätts på servern:
+
+```bash
+# .env
+SUPERADMINS=mikael.ostberg
+```
+
+Resten delas ut under **Admin → Behörigheter**. `ADMIN_PASSWORD` fungerar
+fortfarande, som en nödingång när Mattermost ligger nere: det är en superadmin
+som loggen kallar `ADMIN_PASSWORD`.
+
+**Loggen.** Varje ändring av resurser, kategorier och behörigheter, varje
+avbokning åt någon annan och varje admininloggning hamnar i **Admin → Logg**,
+skriven i samma transaktion som ändringen. Ändringar visas som diff:
+
+```diff
+   open_from: "06:00"
+-  open_to: "22:00"
++  open_to: "21:00"
+   buffer_minutes: 15
+```
+
+Loggen går inte att ändra eller rensa från sajten.
+
+**Prova rollerna** i demon: `make demo`, logga in med `demo`, gå till
+<http://localhost:8080/admin/login> och välj vem du vill vara.
+
 ## Vad som går att boka
 
-Allt bokningsbart står i `config.yaml`. Filen läses vid start, så starta om
-containern när du ändrat något. Kontrollera först att filen är giltig:
+Allt bokningsbart ligger i databasen och ändras under **Admin → Resurser**.
+Ändringen gäller direkt, utan omstart, och kontrolleras med samma regler som
+filen alltid gjort — går reglerna inte ihop sparas ingenting.
+
+`config.yaml` läses fortfarande vid start: `site` därifrån gäller alltid, och
+`categories` och `resources` läses in **en gång**, första gången databasen är
+tom. Efter det ändrar filen ingenting — **Admin → Resurser → Ladda ner som
+config.yaml** ger tillbaka en fil i samma format, som säkerhetskopia eller
+för att lägga i repot.
+
+Formuläret är uppdelat i delar som fälls ut var för sig — grunduppgifter,
+texter, regler, ansvariga, snabbstart — och varje stängd del säger vad den
+innehåller. Exemplen nedan visar fälten som de står i filen. Kontrollera en
+fil innan den läses in:
 
 ```bash
 docker compose run --rm booking -check-config
@@ -174,6 +237,12 @@ categories:
     link: https://chat.rudbeckia.nu/rudbeckia/channels/cykelpoolen
     link_text: "#cykelpoolen i Mattermost"
 ```
+
+En superadmin kan **dölja** en kategori under Admin → Resurser. Då försvinner
+den och allt i den från sidan och inget i den går att boka; bokningar som
+redan är gjorda ligger kvar. **Visa** tar tillbaka allt som det var — det som
+var dolt innan förblir dolt. En kategori går bara att **ta bort** när
+den är tom, även om den är dold. I filen motsvaras det av `hidden: true`.
 
 ### Två sorters resurser
 
@@ -311,6 +380,29 @@ webbläsaren i ett år.
 
 ### Guider
 
+I admin skrivs snabbstarten i Markdown, en text per språk:
+
+```markdown
+## Lås upp & kontrollera
+- Sätt in batteriet tills det **klickar**.
+- Koden till låset är ${CARGO_LOCK_CODE}.
+> Ta med batteriet när du lämnar cykeln.
+![Batteriet skjuts in](uploads/3f9c2a…jpg)
+```
+
+| Rad | Blir |
+|---|---|
+| `## …` | ett steg |
+| `- …` (eller en vanlig rad) | en punkt |
+| `> …` | den gula *Viktigt*-rutan |
+| `![…](…)` | en bild |
+
+Bilder dras in i texten, klistras in eller väljs under den, som på en pull
+request: de laddas upp och raden skrivs där markören står. De sparas i
+databasen och visas bara för inloggade. Bilderna läggs i den svenska texten;
+i den engelska räcker beskrivningarna.
+
+
 En resurs kan ha en snabbstart: numrerade steg med punkter, en eventuell
 varning och bilder. Guiderna samlas under **Guider** i menyn, och resursens
 sida, bekräftelsen och botens meddelande länkar till den.
@@ -413,7 +505,8 @@ Allt hemligt sätts som miljövariabler, aldrig i `config.yaml`. Se
 |---|---|---|
 | `BOOKING_PASSWORD` | – | **Krävs.** Husets gemensamma lösenord |
 | `BASE_URL` | `http://localhost:8080` | Adressen som hamnar i botens meddelanden och kalenderlänkar |
-| `ADMIN_PASSWORD` | tom | Låser upp `/admin`. Tom = ingen adminvy |
+| `ADMIN_PASSWORD` | tom | Nödingång till `/admin` som superadmin. Tom = avstängd |
+| `SUPERADMINS` | tom | Mattermost-användarnamn som alltid är superadmin, kommaseparerade |
 | `TEST_PASSWORD` | tom | Testinloggning: bokar som husets lösenord och ser dessutom det som inte öppnat än (`opens`). Tom = avstängd |
 | `GUIDE_<NAMN>` | tom | Värden som en guide i `config.yaml` skriver som `${NAMN}`, t.ex. koden till ett lås. Visas för inloggade men står inte i den offentliga filen |
 | `SESSION_SECRET` | härleds | Signerar sessionskakor |

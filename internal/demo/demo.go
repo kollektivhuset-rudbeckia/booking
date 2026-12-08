@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/mikaelo/booking.rudbeckia.nu/internal/booking"
@@ -191,4 +192,54 @@ func newBooking(res config.Resource, who resident, start, end time.Time, note st
 // spot in the database.
 func demoID(prefix string, start time.Time) string {
 	return fmt.Sprintf("demo-%s-%s", prefix, start.Format("0102-1504"))
+}
+
+// Admin is one of the demo's administrators: who they are and what they look
+// after. The shape is the house's own — one person for the bikes, one for the
+// tools, one for both, and a superadmin over everything — so the demo is the
+// place to see what each of them sees before handing out the real thing.
+type Admin struct {
+	Username string
+	Scopes   []string
+}
+
+// Admins are the demo's administrators. A category that is not in the
+// catalogue is skipped, so a house with other categories still gets a demo.
+var Admins = []Admin{
+	{"simm", []string{"cyklar"}},
+	{"kyle-gervers", []string{"verktyg"}},
+	{"gabor", []string{"cyklar", "verktyg"}},
+	{"vaktmastare", []string{"gastrum", "lokaler"}},
+	{"mikael.ostberg", []string{store.ScopeAll}},
+}
+
+// SeedAdmins hands out the demo's admin roles, once: a demo database that
+// already has admins keeps whatever was changed in it.
+func SeedAdmins(ctx context.Context, st *store.Store, cfg *config.Config, now time.Time) (int, error) {
+	existing, err := st.Grants(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if len(existing) > 0 {
+		return 0, nil
+	}
+	n := 0
+	for _, a := range Admins {
+		var scopes []string
+		for _, sc := range a.Scopes {
+			if _, ok := cfg.Category(sc); ok || sc == store.ScopeAll {
+				scopes = append(scopes, sc)
+			}
+		}
+		if len(scopes) == 0 {
+			continue
+		}
+		entry := store.AuditEntry{At: now, Actor: "system", Action: "grants.create", Target: a.Username,
+			Scopes: scopes, After: "username: " + a.Username + "\nscopes: [" + strings.Join(scopes, ", ") + "]\n"}
+		if err := st.SetScopes(ctx, a.Username, scopes, entry); err != nil {
+			return n, fmt.Errorf("grant %s: %w", a.Username, err)
+		}
+		n++
+	}
+	return n, nil
 }

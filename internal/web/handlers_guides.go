@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html/template"
 	"net/http"
 	"regexp"
 
@@ -48,7 +49,7 @@ func (s *Server) guideTitle(lang i18n.Lang, res config.Resource) string {
 
 // handleGuides lists every guide the reader may see.
 func (s *Server) handleGuides(w http.ResponseWriter, r *http.Request, v *view) {
-	groups := s.cfg.GroupedWhere(func(res config.Resource) bool {
+	groups := s.conf().GroupedWhere(func(res config.Resource) bool {
 		return res.HasGuide() && s.opened(v.Role.Preview(), res)
 	})
 	v.Title = i18n.T(v.Lang, "nav.guides")
@@ -65,4 +66,21 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request, v *view) {
 	v.Title = s.guideTitle(v.Lang, res)
 	v.Data = map[string]any{"Resource": res, "Guide": res.Guide}
 	s.render(w, r, http.StatusOK, "guide.html", v)
+}
+
+// inlineMarkdown is the little Markdown a guide's sentences may carry:
+// **bold**, `code` and [links](https://...). Everything else is shown as
+// typed. The text is escaped first, so nothing in it can become markup.
+var (
+	mdBold = regexp.MustCompile(`\*\*([^*]+)\*\*`)
+	mdCode = regexp.MustCompile("`([^`]+)`")
+	mdLink = regexp.MustCompile(`\[([^\]]+)\]\((https?://[^)\s]+)\)`)
+)
+
+func inlineMarkdown(text string) template.HTML {
+	out := template.HTMLEscapeString(text)
+	out = mdLink.ReplaceAllString(out, `<a href="$2" target="_blank" rel="noopener">$1</a>`)
+	out = mdBold.ReplaceAllString(out, `<strong>$1</strong>`)
+	out = mdCode.ReplaceAllString(out, `<code>$1</code>`)
+	return template.HTML(out)
 }

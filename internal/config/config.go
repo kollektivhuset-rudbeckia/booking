@@ -74,22 +74,26 @@ func pick(lang, sv, en string) string {
 // Category groups resources on the start page. Everything a member reads has
 // an _en sibling; leave it out and the Swedish is shown instead.
 type Category struct {
-	ID            string `yaml:"id"`
-	Name          string `yaml:"name"`
-	NameEN        string `yaml:"name_en"`
-	Description   string `yaml:"description"`
-	DescriptionEN string `yaml:"description_en"`
-	Emoji         string `yaml:"emoji"`
+	ID            string `yaml:"id,omitempty"`
+	Name          string `yaml:"name,omitempty"`
+	NameEN        string `yaml:"name_en,omitempty"`
+	Description   string `yaml:"description,omitempty"`
+	DescriptionEN string `yaml:"description_en,omitempty"`
+	Emoji         string `yaml:"emoji,omitempty"`
 	// Link and LinkText point somewhere the group belongs, typically the
 	// Mattermost channel where the house talks about these things.
-	Link       string `yaml:"link"`
-	LinkText   string `yaml:"link_text"`
-	LinkTextEN string `yaml:"link_text_en"`
+	Link       string `yaml:"link,omitempty"`
+	LinkText   string `yaml:"link_text,omitempty"`
+	LinkTextEN string `yaml:"link_text_en,omitempty"`
 	// Collapse shows the category on the start page as a single box that
 	// opens a page of its own, instead of a card for everything in it. It is
 	// for a shelf of things — tools — where the start page should say that
 	// there are tools, not list every one of them.
-	Collapse bool `yaml:"collapse"`
+	Collapse bool `yaml:"collapse,omitempty"`
+	// Hidden takes the whole category off the site: everything in it is
+	// shown and booked as if it were turned off, and comes back as it was
+	// when the category is shown again. Bookings already made stay.
+	Hidden bool `yaml:"hidden,omitempty"`
 }
 
 // NameFor and DescriptionFor give the category's words in one language.
@@ -110,30 +114,32 @@ func (c Category) LinkLabelFor(lang string) string {
 // member reads has an _en sibling; leave it out and the Swedish is shown, so a
 // house that only speaks one language writes each thing once.
 type Resource struct {
-	ID             string `yaml:"id"`
-	Category       string `yaml:"category"`
-	Name           string `yaml:"name"`
-	NameEN         string `yaml:"name_en"`
-	Emoji          string `yaml:"emoji"`
-	Description    string `yaml:"description"`
-	DescriptionEN  string `yaml:"description_en"`
-	Location       string `yaml:"location"`
-	LocationEN     string `yaml:"location_en"`
-	Instructions   string `yaml:"instructions"`
-	InstructionsEN string `yaml:"instructions_en"`
-	InfoURL        string `yaml:"info_url"`
-	Enabled        *bool  `yaml:"enabled"`
+	ID             string `yaml:"id,omitempty"`
+	Category       string `yaml:"category,omitempty"`
+	Name           string `yaml:"name,omitempty"`
+	NameEN         string `yaml:"name_en,omitempty"`
+	Emoji          string `yaml:"emoji,omitempty"`
+	Description    string `yaml:"description,omitempty"`
+	DescriptionEN  string `yaml:"description_en,omitempty"`
+	Location       string `yaml:"location,omitempty"`
+	LocationEN     string `yaml:"location_en,omitempty"`
+	Instructions   string `yaml:"instructions,omitempty"`
+	InstructionsEN string `yaml:"instructions_en,omitempty"`
+	InfoURL        string `yaml:"info_url,omitempty"`
+	Enabled        *bool  `yaml:"enabled,omitempty"`
 	// Opens is the first day ("2027-01-01") the house books this thing
 	// through the site. Until then it is there for the test login only, so it
 	// can be tried out without being offered to everybody. Empty means open.
-	Opens string `yaml:"opens"`
+	Opens string `yaml:"opens,omitempty"`
 	// opensAt is Opens as midnight in the site's timezone; zero when unset.
 	opensAt time.Time
-	Rules   Rules    `yaml:"booking"`
-	Fields  []string `yaml:"extra_fields"`
+	Rules   Rules    `yaml:"booking,omitempty"`
+	Fields  []string `yaml:"extra_fields,omitempty"`
 	// Guide is a step-by-step quick start for the thing, with pictures: how
 	// to start the bike, how to leave it. Optional.
-	Guide *Guide `yaml:"guide"`
+	Guide *Guide `yaml:"guide,omitempty"`
+	// categoryHidden is set when the resource's category is hidden.
+	categoryHidden bool
 }
 
 // NameFor, DescriptionFor, LocationFor and InstructionsFor give the house's
@@ -150,29 +156,29 @@ func (r Resource) InstructionsFor(lang string) string {
 // Guide is a quick start in numbered steps. Like everything else a member
 // reads, each piece has an _en sibling that falls back to the Swedish.
 type Guide struct {
-	Title   string      `yaml:"title"`
-	TitleEN string      `yaml:"title_en"`
-	Steps   []GuideStep `yaml:"steps"`
+	Title   string      `yaml:"title,omitempty"`
+	TitleEN string      `yaml:"title_en,omitempty"`
+	Steps   []GuideStep `yaml:"steps,omitempty"`
 }
 
 // GuideStep is one numbered step: a heading, a few short points, optionally
 // one thing that must not be missed, and pictures.
 type GuideStep struct {
-	Title       string       `yaml:"title"`
-	TitleEN     string       `yaml:"title_en"`
-	Points      []string     `yaml:"points"`
-	PointsEN    []string     `yaml:"points_en"`
-	Important   string       `yaml:"important"`
-	ImportantEN string       `yaml:"important_en"`
-	Images      []GuideImage `yaml:"images"`
+	Title       string       `yaml:"title,omitempty"`
+	TitleEN     string       `yaml:"title_en,omitempty"`
+	Points      []string     `yaml:"points,omitempty"`
+	PointsEN    []string     `yaml:"points_en,omitempty"`
+	Important   string       `yaml:"important,omitempty"`
+	ImportantEN string       `yaml:"important_en,omitempty"`
+	Images      []GuideImage `yaml:"images,omitempty"`
 }
 
 // GuideImage is a picture under static/, e.g. "guides/elcykel-batteri.jpg",
 // and the words that describe it.
 type GuideImage struct {
-	File  string `yaml:"file"`
-	Alt   string `yaml:"alt"`
-	AltEN string `yaml:"alt_en"`
+	File  string `yaml:"file,omitempty"`
+	Alt   string `yaml:"alt,omitempty"`
+	AltEN string `yaml:"alt_en,omitempty"`
 }
 
 // TitleFor is the guide's own title, or empty to let the page name it.
@@ -200,8 +206,16 @@ func (im GuideImage) AltFor(lang string) string { return pick(lang, im.Alt, im.A
 // HasGuide reports whether the resource has a quick start worth showing.
 func (r Resource) HasGuide() bool { return r.Guide != nil && len(r.Guide.Steps) > 0 }
 
-// Active reports whether the resource should be offered for booking.
-func (r Resource) Active() bool { return r.Enabled == nil || *r.Enabled }
+// Active reports whether the resource should be offered for booking: it is
+// turned on, and its category is not hidden.
+func (r Resource) Active() bool { return r.On() && !r.categoryHidden }
+
+// On reports whether the resource itself is turned on, whatever its category.
+func (r Resource) On() bool { return r.Enabled == nil || *r.Enabled }
+
+// CategoryHidden reports whether the resource is off the site because its
+// whole category is hidden.
+func (r Resource) CategoryHidden() bool { return r.categoryHidden }
 
 // Open reports whether the house has started booking this thing through the
 // site. A resource without an opening day always has.
@@ -213,54 +227,54 @@ func (r Resource) OpensAt() (time.Time, bool) { return r.opensAt, !r.opensAt.IsZ
 // Rules are the bookability parameters for one resource. Every field has a
 // sensible default so a minimal config stays readable.
 type Rules struct {
-	Mode Mode `yaml:"mode"`
+	Mode Mode `yaml:"mode,omitempty"`
 
 	// --- hour mode ---
 	// Durations are the offered lengths in hours, e.g. [1, 2, 4, 8]. They are
 	// the one-click choices; see CustomDuration for anything in between.
-	Durations []float64 `yaml:"durations"`
+	Durations []float64 `yaml:"durations,omitempty"`
 	// CustomDuration lets a member type their own length instead of picking
 	// one of Durations. It still has to fit MinDuration/MaxDuration, the
 	// opening hours and the slot grid.
-	CustomDuration bool `yaml:"custom_duration"`
+	CustomDuration bool `yaml:"custom_duration,omitempty"`
 	// MinDurationMinutes and MaxDurationMinutes bound a typed-in length.
 	// They default to the slot step and to the longest offered duration.
-	MinDurationMinutes int `yaml:"min_duration_minutes"`
-	MaxDurationMinutes int `yaml:"max_duration_minutes"`
+	MinDurationMinutes int `yaml:"min_duration_minutes,omitempty"`
+	MaxDurationMinutes int `yaml:"max_duration_minutes,omitempty"`
 	// SlotStepMinutes is the grid that start times snap to.
-	SlotStepMinutes int `yaml:"slot_step_minutes"`
+	SlotStepMinutes int `yaml:"slot_step_minutes,omitempty"`
 	// OpenFrom/OpenTo bound the part of the day that can be booked ("06:00").
-	OpenFrom string `yaml:"open_from"`
-	OpenTo   string `yaml:"open_to"`
+	OpenFrom string `yaml:"open_from,omitempty"`
+	OpenTo   string `yaml:"open_to,omitempty"`
 
 	// --- day mode ---
-	MinDays  int    `yaml:"min_days"`
-	MaxDays  int    `yaml:"max_days"`
-	CheckIn  string `yaml:"check_in"`
-	CheckOut string `yaml:"check_out"`
+	MinDays  int    `yaml:"min_days,omitempty"`
+	MaxDays  int    `yaml:"max_days,omitempty"`
+	CheckIn  string `yaml:"check_in,omitempty"`
+	CheckOut string `yaml:"check_out,omitempty"`
 
 	// --- shared ---
 	// BufferMinutes is mandatory free space kept between two bookings.
-	BufferMinutes int `yaml:"buffer_minutes"`
+	BufferMinutes int `yaml:"buffer_minutes,omitempty"`
 	// MaxAdvanceDays is how far into the future a booking may reach.
-	MaxAdvanceDays int `yaml:"max_advance_days"`
+	MaxAdvanceDays int `yaml:"max_advance_days,omitempty"`
 	// MinNoticeMinutes blocks bookings starting too soon from now.
-	MinNoticeMinutes int `yaml:"min_notice_minutes"`
+	MinNoticeMinutes int `yaml:"min_notice_minutes,omitempty"`
 	// MaxActivePerUser caps simultaneous upcoming bookings per member. 0 = no cap.
-	MaxActivePerUser int `yaml:"max_active_per_user"`
+	MaxActivePerUser int `yaml:"max_active_per_user,omitempty"`
 	// MaxHoursPerWeekPerUser caps booked hours in a rolling week. 0 = no cap.
-	MaxHoursPerWeekPerUser float64 `yaml:"max_hours_per_week_per_user"`
+	MaxHoursPerWeekPerUser float64 `yaml:"max_hours_per_week_per_user,omitempty"`
 	// Caretakers lists the Mattermost usernames of the people who look after
 	// the thing. Neither per-member cap applies to them, and they may block
 	// off whole days for maintenance. Everything else — opening hours,
 	// lengths, the buffer — still applies to their ordinary bookings.
-	Caretakers []string `yaml:"caretakers"`
+	Caretakers []string `yaml:"caretakers,omitempty"`
 	// NotifyCaretakers tells the caretakers in Mattermost whenever somebody
 	// else books or cancels the thing. It is for what a caretaker has to
 	// hand over: they hold the key to the cabinet it is locked in.
-	NotifyCaretakers bool `yaml:"notify_caretakers"`
+	NotifyCaretakers bool `yaml:"notify_caretakers,omitempty"`
 	// RequireApproval is reserved for a future moderation step.
-	RequireApproval bool `yaml:"require_approval"`
+	RequireApproval bool `yaml:"require_approval,omitempty"`
 }
 
 // Caretaker reports whether a Mattermost username looks after this resource:
@@ -293,6 +307,11 @@ type Runtime struct {
 	BaseURL       string
 	Password      string
 	AdminPassword string
+	// Superadmins are Mattermost usernames that may change everything,
+	// including who else may change what, whatever the database says. It is
+	// how the first superadmin gets in, and how nobody can be locked out by a
+	// grant taken away by mistake.
+	Superadmins []string
 	// TestPassword is a third login for trying out what has not opened yet:
 	// it books like the house password, and also sees every resource whose
 	// opening day is still ahead. Empty turns it off.
@@ -383,7 +402,9 @@ func (c *Config) normalize() error {
 	c.location = loc
 
 	seenCat := map[string]bool{}
+	hiddenCat := map[string]bool{}
 	for _, cat := range c.Categories {
+		hiddenCat[cat.ID] = cat.Hidden
 		if cat.ID == "" {
 			return fmt.Errorf("category %q is missing an id", cat.Name)
 		}
@@ -406,6 +427,7 @@ func (c *Config) normalize() error {
 		if r.Category != "" && !seenCat[r.Category] {
 			return fmt.Errorf("resource %q refers to unknown category %q", r.ID, r.Category)
 		}
+		r.categoryHidden = hiddenCat[r.Category]
 		if r.Opens = strings.TrimSpace(r.Opens); r.Opens != "" {
 			at, err := time.ParseInLocation("2006-01-02", r.Opens, loc)
 			if err != nil {

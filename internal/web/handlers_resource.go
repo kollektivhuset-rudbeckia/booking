@@ -102,7 +102,7 @@ func (s *Server) handleQuickBook(w http.ResponseWriter, r *http.Request, v *view
 		return
 	}
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 
 	next, found := s.nextFree(r, res, now, loc, v.Lang)
 	if found && next.Immediate {
@@ -147,7 +147,7 @@ type quickHalt struct {
 // whatever day the page would otherwise have opened on.
 func (s *Server) renderResource(w http.ResponseWriter, r *http.Request, v *view, res config.Resource, extra map[string]any, on url.Values) {
 	now := s.now()
-	loc := s.cfg.Location()
+	loc := s.conf().Location()
 	if on != nil {
 		// The page builders read the day off the request, so that is where it
 		// has to be asked for. The copy keeps this request's own URL intact.

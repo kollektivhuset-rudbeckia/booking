@@ -20,8 +20,8 @@
 			<h2><span class="guide-num" aria-hidden="true">{{add $i 1}}</span> {{stepTitle $step}}</h2>
 			<div class="guide-body">
 				<div class="guide-text">
-					{{with stepPoints $step}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-					{{with stepImportant $step}}<p class="guide-important"><strong>{{t "guide.important"}}</strong> {{.}}</p>{{end}}
+					{{with stepPoints $step}}<ul>{{range .}}<li>{{inline .}}</li>{{end}}</ul>{{end}}
+					{{with stepImportant $step}}<p class="guide-important"><strong>{{t "guide.important"}}</strong> {{inline .}}</p>{{end}}
 				</div>
 				{{with $step.Images}}
 				<div class="guide-images">

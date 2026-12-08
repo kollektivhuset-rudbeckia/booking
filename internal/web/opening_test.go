@@ -44,7 +44,8 @@ func TestAResourceThatHasNotOpenedIsOnlyThereForTheTestLogin(t *testing.T) {
 	if rec := h.do("GET", "/resurs/takrum", nil, tester); rec.Code != http.StatusOK {
 		t.Errorf("the tester's resource page = %d", rec.Code)
 	}
-	if rec := h.do("GET", "/admin", nil, tester); rec.Code != http.StatusForbidden {
+	if rec := h.do("GET", "/admin", nil, tester); rec.Code != http.StatusSeeOther ||
+		!strings.HasPrefix(rec.Header().Get("Location"), "/admin/login") {
 		t.Errorf("the test login reached /admin: %d", rec.Code)
 	}
 }

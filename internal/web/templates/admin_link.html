@@ -1,0 +1,15 @@
+{{define "content"}}
+<section class="auth">
+	<div class="auth-card">
+		<h1>{{t "adminlogin.title"}}</h1>
+		<p class="lede">{{t "adminlogin.confirm" .Data.Username}}</p>
+		{{/* A button rather than logging in on arrival: a chat's link preview
+		     opens the link too, and must not be the one that logs in. */}}
+		<form method="post" action="/admin/inlogg/{{.Data.Token}}" class="stack">
+			<input type="hidden" name="next" value="{{.Data.Next}}">
+			<button type="submit" class="button primary">{{t "adminlogin.go"}}</button>
+		</form>
+	</div>
+</section>
+{{end}}
+{{template "base" .}}

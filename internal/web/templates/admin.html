@@ -1,8 +1,9 @@
 {{define "content"}}
 {{$f := .Data.Filter}}
+{{template "adminnav" .}}
 <header class="resource-head">
 	<h1>{{t "admin.title"}}</h1>
-	<p class="lede">{{t "admin.lede"}}</p>
+	<p class="lede">{{if .Admin.Super}}{{t "admin.lede"}}{{else}}{{t "admin.lede.scoped"}}{{end}}</p>
 </header>
 
 <div class="stats">
@@ -20,7 +21,7 @@
 			<select id="resurs" name="resurs">
 				<option value="">{{t "all"}}</option>
 				{{range .Data.Resources}}
-				<option value="{{.ID}}" {{if eq $f.Resource .ID}}selected{{end}}>{{.Name}}</option>
+				<option value="{{.ID}}" {{if eq $f.Resource .ID}}selected{{end}}>{{resName .}}</option>
 				{{end}}
 			</select>
 		</div>

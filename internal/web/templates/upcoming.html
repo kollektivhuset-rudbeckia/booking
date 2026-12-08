@@ -57,7 +57,7 @@
 						{{with .Booking.Note}}<small class="agenda-note">{{.}}</small>{{end}}
 						{{end}}
 					</span>
-					{{if $.Role.Admin}}
+					{{if $.ManagesResource $.Data.Resource}}
 					<a class="quiet-link agenda-link" href="/bokning/{{.Booking.ID}}">{{t "show"}}</a>
 					{{end}}
 				</li>

@@ -1,0 +1,194 @@
+{{define "content"}}
+{{$f := .Data.Form}}{{$sum := .Data.Summary}}{{$open := .Data.Open}}
+{{template "adminnav" .}}
+<nav class="crumbs">
+	<a href="/admin/resurser">{{t "adminres.title"}}</a> <span aria-hidden="true">/</span>
+	<span>{{if .Data.New}}{{t "adminres.new"}}{{else}}{{$f.Name}}{{end}}</span>
+</nav>
+<header class="resource-head">
+	<h1>{{if .Data.New}}{{t "adminres.new"}}{{else}}{{with $f.Emoji}}{{.}} {{end}}{{$f.Name}}{{end}}</h1>
+	<p class="head-links">
+		{{if not .Data.New}}<a class="quiet-link" href="/resurs/{{$f.ID}}">{{t "adminres.view"}}</a>{{end}}
+		<button type="button" class="link-button" data-fold-all>{{t "adminres.foldall"}}</button>
+	</p>
+</header>
+
+{{with .Data.Errors}}
+<div class="alert alert-error" role="alert">
+	<strong>{{t "adminres.failed"}}</strong>
+	<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+
+{{/* Each part of the form is a section that opens and closes on its own.
+     Closed, it says what is in it, so the page reads as an overview. They
+     are details elements: they work without the script, and a refused save
+     opens all of them so that no complaint is hidden. */}}
+<form method="post" action="{{if .Data.New}}/admin/resurs/ny{{else}}/admin/resurs/{{$f.ID}}{{end}}" class="admin-form">
+
+	<details class="panel fold" {{if $open}}open{{end}}>
+		<summary><h2>{{t "adminres.basics"}}</h2><span class="fold-sum">{{$sum.basics}}</span></summary>
+		<div class="field-grid">
+			<div class="field">
+				<label for="id">{{t "adminres.id"}}</label>
+				{{if .Data.New}}
+				<input id="id" name="id" type="text" required pattern="[a-z0-9][a-z0-9\-]*" value="{{$f.ID}}" spellcheck="false" autocapitalize="none" placeholder="{{t "adminres.id.ph"}}">
+				<small class="hint">{{t "adminres.id.hint"}}</small>
+				{{else}}
+				<input id="id" type="text" value="{{$f.ID}}" disabled>
+				<small class="hint">{{t "adminres.id.fixed"}}</small>
+				{{end}}
+			</div>
+			<div class="field">
+				<label for="category">{{t "adminres.category"}}</label>
+				<select id="category" name="category">
+					{{range .Data.Categories}}<option value="{{.ID}}" {{if eq $f.Category .ID}}selected{{end}}>{{with .Emoji}}{{.}} {{end}}{{catName .}}</option>{{end}}
+					{{if .Data.CanLoose}}<option value="" {{if eq $f.Category ""}}selected{{end}}>{{t "index.other"}}</option>{{end}}
+				</select>
+				<small class="hint">{{t "adminres.category.hint"}}</small>
+			</div>
+			<div class="field">
+				<label for="emoji">{{t "adminres.emoji"}} <small>{{t "optional"}}</small></label>
+				<input id="emoji" name="emoji" type="text" value="{{$f.Emoji}}" maxlength="16" placeholder="🚲">
+				<small class="hint">{{t "adminres.emoji.hint"}}</small>
+			</div>
+			<div class="field">
+				<label for="opens">{{t "adminres.opensfield"}} <small>{{t "optional"}}</small></label>
+				<input id="opens" name="opens" type="date" value="{{$f.Opens}}">
+				<small class="hint">{{t "adminres.opens.hint"}}</small>
+			</div>
+		</div>
+		<label class="checkbox">
+			<input type="checkbox" name="enabled" value="1" {{if $f.Enabled}}checked{{end}}>
+			{{t "adminres.enabled"}}
+		</label>
+	</details>
+
+	<details class="panel fold" {{if $open}}open{{end}}>
+		<summary><h2>{{t "adminres.texts"}}</h2><span class="fold-sum">{{$sum.texts}}</span></summary>
+		<p class="hint">{{t "adminres.texts.hint"}}</p>
+		<div class="field-grid two">
+			{{template "textpair" (dict "Name" "name" "Label" "adminres.name" "SV" $f.Name "EN" $f.NameEN "Required" true "Ph" "adminres.name.ph" "PhEN" "adminres.name.ph.en")}}
+			{{template "textpair" (dict "Name" "description" "Label" "adminres.description" "SV" $f.Description "EN" $f.DescriptionEN "Long" true "Ph" "adminres.description.ph" "PhEN" "adminres.description.ph.en")}}
+			{{template "textpair" (dict "Name" "location" "Label" "adminres.location" "SV" $f.Location "EN" $f.LocationEN "Ph" "adminres.location.ph" "PhEN" "adminres.location.ph.en")}}
+			{{template "textpair" (dict "Name" "instructions" "Label" "adminres.instructions" "SV" $f.Instructions "EN" $f.InstructionsEN "Long" true "Ph" "adminres.instructions.ph" "PhEN" "adminres.instructions.ph.en")}}
+			<div class="field field-wide">
+				<label for="info_url">{{t "adminres.infourl"}} <small>{{t "optional"}}</small></label>
+				<input id="info_url" name="info_url" type="url" value="{{$f.InfoURL}}" placeholder="https://rudbeckia.nu/huset/...">
+				<small class="hint">{{t "adminres.infourl.hint"}}</small>
+			</div>
+		</div>
+	</details>
+
+	<details class="panel fold" {{if $open}}open{{end}}>
+		<summary><h2>{{t "adminres.rules"}}</h2><span class="fold-sum">{{$sum.rules}}</span></summary>
+		<fieldset class="mode-pick">
+			<legend>{{t "adminres.mode"}}</legend>
+			<label class="checkbox"><input type="radio" name="mode" value="hours" {{if ne $f.Mode "days"}}checked{{end}} data-mode-pick> {{t "adminres.mode.hours"}} <small class="muted">{{t "adminres.mode.hours.hint"}}</small></label>
+			<label class="checkbox"><input type="radio" name="mode" value="days" {{if eq $f.Mode "days"}}checked{{end}} data-mode-pick> {{t "adminres.mode.days"}} <small class="muted">{{t "adminres.mode.days.hint"}}</small></label>
+		</fieldset>
+
+		<div class="mode-fields" data-mode="hours">
+			<h3>{{t "adminres.mode.hours"}}</h3>
+			<div class="field-grid">
+				<div class="field field-wide">
+					<label for="durations">{{t "adminres.durations"}}</label>
+					<input id="durations" name="durations" type="text" value="{{$f.Durations}}" placeholder="0,5 1 2 4 8">
+					<small class="hint">{{t "adminres.durations.hint"}}</small>
+				</div>
+				<div class="field"><label for="open_from">{{t "adminres.openfrom"}}</label><input id="open_from" name="open_from" type="text" inputmode="numeric" placeholder="06:00" value="{{$f.OpenFrom}}"><small class="hint">{{t "adminres.clock.hint"}}</small></div>
+				<div class="field"><label for="open_to">{{t "adminres.opento"}}</label><input id="open_to" name="open_to" type="text" inputmode="numeric" placeholder="22:00" value="{{$f.OpenTo}}"><small class="hint">{{t "adminres.opento.hint"}}</small></div>
+				<div class="field"><label for="slot_step_minutes">{{t "adminres.step"}}</label><input id="slot_step_minutes" name="slot_step_minutes" type="number" min="5" step="5" placeholder="30" value="{{$f.SlotStepMinutes}}"><small class="hint">{{t "adminres.step.hint"}}</small></div>
+				<div class="field"><label for="max_hours_per_week_per_user">{{t "adminres.hoursweek"}}</label><input id="max_hours_per_week_per_user" name="max_hours_per_week_per_user" type="text" inputmode="decimal" placeholder="16" value="{{$f.MaxHoursPerWeekPerUser}}"><small class="hint">{{t "adminres.zero"}}</small></div>
+			</div>
+			<label class="checkbox">
+				<input type="checkbox" name="custom_duration" value="1" {{if $f.CustomDuration}}checked{{end}}>
+				{{t "adminres.custom"}}
+			</label>
+			<div class="field-grid">
+				<div class="field"><label for="min_duration_minutes">{{t "adminres.mindur"}}</label><input id="min_duration_minutes" name="min_duration_minutes" type="number" min="0" placeholder="30" value="{{$f.MinDurationMinutes}}"><small class="hint">{{t "adminres.mindur.hint"}}</small></div>
+				<div class="field"><label for="max_duration_minutes">{{t "adminres.maxdur"}}</label><input id="max_duration_minutes" name="max_duration_minutes" type="number" min="0" placeholder="480" value="{{$f.MaxDurationMinutes}}"><small class="hint">{{t "adminres.maxdur.hint"}}</small></div>
+			</div>
+		</div>
+
+		<div class="mode-fields" data-mode="days">
+			<h3>{{t "adminres.mode.days"}}</h3>
+			<div class="field-grid">
+				<div class="field"><label for="min_days">{{t "adminres.mindays"}}</label><input id="min_days" name="min_days" type="number" min="0" placeholder="1" value="{{$f.MinDays}}"></div>
+				<div class="field"><label for="max_days">{{t "adminres.maxdays"}}</label><input id="max_days" name="max_days" type="number" min="0" placeholder="7" value="{{$f.MaxDays}}"></div>
+				<div class="field"><label for="check_in">{{t "adminres.checkin"}}</label><input id="check_in" name="check_in" type="text" inputmode="numeric" placeholder="15:00" value="{{$f.CheckIn}}"><small class="hint">{{t "adminres.clock.hint"}}</small></div>
+				<div class="field"><label for="check_out">{{t "adminres.checkout"}}</label><input id="check_out" name="check_out" type="text" inputmode="numeric" placeholder="12:00" value="{{$f.CheckOut}}"><small class="hint">{{t "adminres.checkout.hint"}}</small></div>
+			</div>
+		</div>
+
+		<h3>{{t "adminres.both"}}</h3>
+		<div class="field-grid">
+			<div class="field"><label for="buffer_minutes">{{t "adminres.buffer"}}</label><input id="buffer_minutes" name="buffer_minutes" type="number" min="0" placeholder="15" value="{{$f.BufferMinutes}}"><small class="hint">{{t "adminres.buffer.hint"}}</small></div>
+			<div class="field"><label for="max_advance_days">{{t "adminres.advance"}}</label><input id="max_advance_days" name="max_advance_days" type="number" min="0" placeholder="90" value="{{$f.MaxAdvanceDays}}"><small class="hint">{{t "adminres.advance.hint"}}</small></div>
+			<div class="field"><label for="min_notice_minutes">{{t "adminres.notice"}}</label><input id="min_notice_minutes" name="min_notice_minutes" type="number" min="0" placeholder="0" value="{{$f.MinNoticeMinutes}}"><small class="hint">{{t "adminres.notice.hint"}}</small></div>
+			<div class="field"><label for="max_active_per_user">{{t "adminres.maxactive"}}</label><input id="max_active_per_user" name="max_active_per_user" type="number" min="0" placeholder="2" value="{{$f.MaxActivePerUser}}"><small class="hint">{{t "adminres.zero"}}</small></div>
+		</div>
+	</details>
+
+	<details class="panel fold" {{if $open}}open{{end}}>
+		<summary><h2>{{t "adminres.caretakers"}}</h2><span class="fold-sum">{{$sum.caretakers}}</span></summary>
+		<div class="field">
+			<label for="caretakers">{{t "adminres.caretakers.field"}}</label>
+			<input id="caretakers" name="caretakers" type="text" value="{{$f.Caretakers}}" spellcheck="false" autocapitalize="none" placeholder="{{t "adminres.caretakers.ph"}}">
+			<small class="hint">{{t "adminres.caretakers.hint"}}</small>
+		</div>
+		<label class="checkbox">
+			<input type="checkbox" name="notify_caretakers" value="1" {{if $f.NotifyCaretakers}}checked{{end}}>
+			{{t "adminres.notify"}}
+		</label>
+	</details>
+
+	<details class="panel fold" {{if $open}}open{{end}}>
+		<summary><h2>{{t "adminres.guide"}}</h2><span class="fold-sum">{{$sum.guide}}</span></summary>
+		<p class="hint">{{t "adminres.guide.hint"}}</p>
+		<div class="field-grid two">
+			<div class="field">
+				<label for="guide">{{t "adminres.guide"}} <small>{{t "adminres.sv"}}</small></label>
+				{{template "uploadarea" (dict "Name" "guide" "Value" $f.GuideSV "Ph" "adminres.guide.ph")}}
+			</div>
+			<div class="field">
+				<label for="guide_en">{{t "adminres.guide"}} <small>{{t "adminres.en"}}</small></label>
+				{{template "uploadarea" (dict "Name" "guide_en" "Value" $f.GuideEN "Ph" "adminres.guide.ph.en")}}
+			</div>
+		</div>
+		<details class="guide-help">
+			<summary>{{t "adminres.guide.syntax"}}</summary>
+			<table class="table syntax">
+				<tbody>
+					<tr><td><code># ...</code></td><td>{{t "adminres.md.title"}}</td></tr>
+					<tr><td><code>## ...</code></td><td>{{t "adminres.md.step"}}</td></tr>
+					<tr><td><code>- ...</code></td><td>{{t "adminres.md.point"}}</td></tr>
+					<tr><td><code>&gt; ...</code></td><td>{{t "adminres.md.important"}}</td></tr>
+					<tr><td><code>![...](uploads/...)</code></td><td>{{t "adminres.md.image"}}</td></tr>
+					<tr><td><code>**...**</code> · <code>`...`</code> · <code>[...](https://...)</code></td><td>{{t "adminres.md.inline"}}</td></tr>
+					<tr><td><code>${CODE}</code></td><td>{{t "adminres.md.secret"}}</td></tr>
+				</tbody>
+			</table>
+			<p class="hint">{{t "adminres.guide.images"}}</p>
+			<ul class="image-list">{{range .Data.Images}}<li><code>![](</code><code>{{.}}</code><code>)</code></li>{{end}}</ul>
+		</details>
+	</details>
+
+	<div class="form-actions sticky-actions">
+		<button type="submit" class="button primary">{{if .Data.New}}{{t "adminres.create"}}{{else}}{{t "adminres.save"}}{{end}}</button>
+		<a class="button ghost" href="/admin/resurser">{{t "cancel"}}</a>
+	</div>
+</form>
+
+{{if not .Data.New}}
+<details class="panel fold danger-zone">
+	<summary><h2>{{t "adminres.remove"}}</h2><span class="fold-sum">{{t "adminres.remove.sum"}}</span></summary>
+	<p class="hint">{{t "adminres.remove.hint"}}</p>
+	<form method="post" action="/admin/resurs/{{$f.ID}}/ta-bort" class="inline" data-confirm="{{t "adminres.remove.confirm" $f.Name}}">
+		<button type="submit" class="button ghost danger-text">{{t "adminres.remove"}}</button>
+	</form>
+</details>
+{{template "history" .Data.History}}
+{{end}}
+{{end}}
+{{template "base" .}}

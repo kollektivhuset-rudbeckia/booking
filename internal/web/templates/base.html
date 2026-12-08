@@ -51,7 +51,7 @@
 			<a href="/guider" {{if hasPrefix .Path "/guider"}}aria-current="page"{{end}}>{{t "nav.guides"}}</a>
 			<a href="/mina" {{if eq .Path "/mina"}}aria-current="page"{{end}}>{{t "nav.mine"}}</a>
 			<a href="/statistik" {{if eq .Path "/statistik"}}aria-current="page"{{end}}>{{t "nav.stats"}}</a>
-			{{if .Role.Admin}}<a href="/admin" {{if hasPrefix .Path "/admin"}}aria-current="page"{{end}}>{{t "nav.admin"}}</a>{{end}}
+			{{if .Admin}}<a href="/admin" {{if hasPrefix .Path "/admin"}}aria-current="page"{{end}}>{{t "nav.admin"}}</a>{{end}}
 			{{if .Site.HomeURL}}<a href="{{.Site.HomeURL}}" class="external">Rudbeckia.nu</a>{{end}}
 		</nav>
 		{{end}}
@@ -84,6 +84,7 @@
 	<strong>{{t "layout.demo"}}</strong>
 	{{t "layout.demo.body"}}
 	{{t "layout.demo.password"}}: <code>{{.DemoPass}}</code>{{if .DemoAdmin}} · {{t "layout.demo.admin"}}: <code>{{.DemoAdmin}}</code>{{end}}
+	· <a href="/admin/login">{{t "layout.demo.roles"}}</a>
 </aside>
 {{end}}
 
@@ -104,6 +105,7 @@
 		<p class="muted">
 			{{if not .BotOn}}<span class="warn-dot" title="{{t "layout.nobot.title"}}">●</span> {{t "layout.nobot"}} · {{end}}
 			{{if .Site.SupportURL}}<a href="{{.Site.SupportURL}}">{{t "layout.questions"}}</a>{{end}}
+			{{if and .Role.LoggedIn (not .Admin)}} · <a href="/admin/login">{{t "layout.adminlogin"}}</a>{{end}}
 		</p>
 	</div>
 </footer>

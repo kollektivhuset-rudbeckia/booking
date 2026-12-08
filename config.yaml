@@ -1,7 +1,9 @@
 # Kollektivhuset Rudbeckia – vad som går att boka och enligt vilka regler.
 #
-# Ändra i den här filen för att lägga till, ta bort eller justera resurser.
-# Servern läser filen vid start, så starta om containern efter en ändring.
+# site gäller alltid. categories och resources läses in i databasen EN gång,
+# första gången den är tom; efter det ändras de under Admin → Resurser på
+# sajten, och ändringar här gör ingenting. Admin → Resurser → "Ladda ner som
+# config.yaml" ger en aktuell fil i samma format.
 
 site:
   title: Rudbeckia bokning

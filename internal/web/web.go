@@ -4,6 +4,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -14,6 +15,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mikaelo/booking.rudbeckia.nu/internal/auth"
@@ -34,12 +37,19 @@ var staticFS embed.FS
 
 // Server holds everything the handlers need.
 type Server struct {
-	cfg   *config.Config
-	rt    config.Runtime
-	store *store.Store
-	guard *auth.Guard
-	mm    *mattermost.Client
-	log   *slog.Logger
+	// cfg is the whole bookable world. The site settings come from
+	// config.yaml; the catalogue comes from the database and is swapped in
+	// whole when an admin saves a change, so a request sees one consistent
+	// catalogue from start to finish of whatever it reads.
+	cfg  atomic.Pointer[config.Config]
+	site config.Site
+	// editMu lets one admin change be checked and written before the next.
+	editMu sync.Mutex
+	rt     config.Runtime
+	store  *store.Store
+	guard  *auth.Guard
+	mm     *mattermost.Client
+	log    *slog.Logger
 	// tpl holds one parsed set per language. The language is baked into the
 	// template functions, so a page can say {{t "key"}} and get the right
 	// words without every call site passing a language around.
@@ -59,17 +69,22 @@ type Server struct {
 // templates share one namespace per set.
 var pages = []string{
 	"index.html", "login.html", "error.html", "booking.html", "mine.html",
-	"admin.html", "resource_hours.html", "resource_days.html", "upcoming.html",
+	"admin.html", "admin_login.html", "admin_link.html", "admin_catalog.html",
+	"admin_resource.html", "admin_category.html", "admin_grants.html",
+	"admin_audit.html", "admin_audit_entry.html", "resource_hours.html", "resource_days.html", "upcoming.html",
 	"stats.html", "block.html", "calendar.html", "calendar_new.html",
 	"guides.html", "guide.html", "category.html",
 }
 
 // layouts are included in every page set.
-var layouts = []string{"base.html", "fields.html"}
+var layouts = []string{"base.html", "fields.html", "admin_nav.html"}
 
 // New builds the HTTP server.
 func New(cfg *config.Config, rt config.Runtime, st *store.Store, guard *auth.Guard, mm *mattermost.Client, log *slog.Logger) (*Server, error) {
-	s := &Server{cfg: cfg, rt: rt, store: st, guard: guard, mm: mm, log: log, now: time.Now}
+	s := &Server{site: cfg.Site, rt: rt, store: st, guard: guard, mm: mm, log: log, now: time.Now}
+	if err := s.loadCatalog(context.Background(), cfg); err != nil {
+		return nil, err
+	}
 	var err error
 	if s.assets, err = hashAssets(); err != nil {
 		return nil, err
@@ -93,6 +108,12 @@ func New(cfg *config.Config, rt config.Runtime, st *store.Store, guard *auth.Gua
 	}
 	return s, nil
 }
+
+// conf is the configuration as it stands right now.
+func (s *Server) conf() *config.Config { return s.cfg.Load() }
+
+// Config is the configuration as it stands right now, for the demo seeding.
+func (s *Server) Config() *config.Config { return s.conf() }
 
 // hashAssets fingerprints the embedded static files. The files live in the
 // binary, so this happens once at startup and cannot change afterwards.
@@ -121,6 +142,9 @@ func hashAssets() (map[string]string, error) {
 // Browsers may then cache it for as long as they like: a changed file has a
 // changed address, so nobody is left running last week's JavaScript.
 func (s *Server) asset(name string) string {
+	if up, ok := strings.CutPrefix(name, uploadPrefix); ok {
+		return "/bilder/" + up
+	}
 	if sum, ok := s.assets[name]; ok {
 		return "/static/" + name + "?v=" + sum
 	}
@@ -130,7 +154,7 @@ func (s *Server) asset(name string) string {
 // defaultLang is the language a visitor gets before choosing one, and the one
 // anything written to somebody who is not reading a page right now goes out in.
 func (s *Server) defaultLang() i18n.Lang {
-	lang, _ := i18n.Parse(s.cfg.Site.Language)
+	lang, _ := i18n.Parse(s.conf().Site.Language)
 	return lang
 }
 
@@ -184,9 +208,46 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /kalender/alla.ics", s.handleHouseFeed)
 	mux.HandleFunc("GET /kalender/{id}/flode.ics", s.handleResourceFeed)
 
-	mux.Handle("GET /admin", s.admin(s.handleAdmin))
-	mux.Handle("GET /admin/export.csv", s.admin(s.handleAdminCSV))
-	mux.Handle("POST /admin/avboka/{id}", s.admin(s.handleAdminCancel))
+	// Logging in as an admin: the house password first, then a one-time link
+	// in Mattermost. The link itself works without the house password, since
+	// it can only have reached somebody in the house's chat.
+	mux.Handle("GET /admin/login", s.member(s.handleAdminLoginForm))
+	mux.Handle("POST /admin/login", s.member(s.handleAdminLogin))
+	mux.Handle("POST /admin/login/demo", s.member(s.handleAdminDemoLogin))
+	mux.HandleFunc("GET /admin/inlogg/{token}", s.handleAdminLinkForm)
+	mux.HandleFunc("POST /admin/inlogg/{token}", s.handleAdminLinkUse)
+	mux.HandleFunc("POST /admin/logout", s.handleAdminLogout)
+
+	// Bookings, for the categories the admin looks after.
+	mux.Handle("GET /admin", s.requireAdmin(s.handleAdmin))
+	mux.Handle("GET /admin/export.csv", s.requireAdmin(s.handleAdminCSV))
+	mux.Handle("POST /admin/avboka/{id}", s.requireAdmin(s.handleAdminCancel))
+
+	// What can be booked, and under which rules.
+	mux.Handle("GET /admin/resurser", s.requireAdmin(s.handleCatalog))
+	mux.Handle("GET /admin/resurser/export.yaml", s.requireSuper(s.handleCatalogExport))
+	mux.Handle("GET /admin/resurs/ny", s.requireAdmin(s.handleResourceNew))
+	mux.Handle("POST /admin/resurs/ny", s.requireAdmin(s.handleResourceCreate))
+	mux.Handle("GET /admin/resurs/{id}", s.requireAdmin(s.handleResourceEdit))
+	mux.Handle("POST /admin/resurs/{id}", s.requireAdmin(s.handleResourceSave))
+	mux.Handle("POST /admin/resurs/{id}/flytta", s.requireAdmin(s.handleResourceMove))
+	mux.Handle("POST /admin/resurs/{id}/synlighet", s.requireAdmin(s.handleResourceVisibility))
+	mux.Handle("POST /admin/resurs/{id}/ta-bort", s.requireAdmin(s.handleResourceDelete))
+	mux.Handle("GET /admin/kategori/ny", s.requireSuper(s.handleCategoryNew))
+	mux.Handle("POST /admin/kategori/ny", s.requireSuper(s.handleCategoryCreate))
+	mux.Handle("GET /admin/kategori/{id}", s.requireAdmin(s.handleCategoryEdit))
+	mux.Handle("POST /admin/kategori/{id}", s.requireAdmin(s.handleCategorySave))
+	mux.Handle("POST /admin/kategori/{id}/flytta", s.requireSuper(s.handleCategoryMove))
+	mux.Handle("POST /admin/kategori/{id}/ta-bort", s.requireSuper(s.handleCategoryDelete))
+	mux.Handle("POST /admin/kategori/{id}/synlighet", s.requireSuper(s.handleCategoryVisibility))
+
+	// Who may change what, and what everybody did.
+	mux.Handle("GET /admin/behorigheter", s.requireSuper(s.handleGrants))
+	mux.Handle("POST /admin/behorigheter", s.requireSuper(s.handleGrantsSave))
+	mux.Handle("GET /admin/logg", s.requireAdmin(s.handleAudit))
+	mux.Handle("GET /admin/logg/{id}", s.requireAdmin(s.handleAuditEntry))
+	mux.Handle("POST /admin/bilder", s.requireAdmin(s.handleImageUpload))
+	mux.Handle("GET /bilder/{name}", s.member(s.handleImage))
 
 	return s.recoverPanic(securityHeaders(mux))
 }
@@ -212,33 +273,19 @@ func (s *Server) member(h func(http.ResponseWriter, *http.Request, *view)) http.
 	})
 }
 
-// admin wraps a handler so only the admin password reaches it.
-func (s *Server) admin(h func(http.ResponseWriter, *http.Request, *view)) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		role := s.guard.Role(r)
-		if !role.LoggedIn() {
-			http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
-			return
-		}
-		if !role.Admin() {
-			s.errorPage(w, r, http.StatusForbidden, "error.adminonly", "error.adminonly.how")
-			return
-		}
-		h(w, r, s.newView(r, role))
-	})
-}
-
 // view is the data every page shares.
 type view struct {
 	Site config.Site
 	// Lang is the language this page is rendered in, Other the one the switch
 	// in the top bar moves to, and Here the address to come back to after
 	// switching.
-	Lang      i18n.Lang
-	Other     i18n.Lang
-	Here      string
-	Role      auth.Role
-	Ident     auth.Identity
+	Lang  i18n.Lang
+	Other i18n.Lang
+	Here  string
+	Role  auth.Role
+	Ident auth.Identity
+	// Admin is the admin making the request, or nil for everybody else.
+	Admin     *adminUser
 	Now       time.Time
 	Loc       *time.Location
 	Path      string
@@ -257,14 +304,15 @@ type view struct {
 func (s *Server) newView(r *http.Request, role auth.Role) *view {
 	lang := s.lang(r)
 	return &view{
-		Site:      s.cfg.Site,
+		Site:      s.conf().Site,
+		Admin:     s.adminFor(r, role),
 		Lang:      lang,
 		Other:     lang.Other(),
 		Here:      r.URL.RequestURI(),
 		Role:      role,
 		Ident:     s.guard.Identity(r),
-		Now:       s.now().In(s.cfg.Location()),
-		Loc:       s.cfg.Location(),
+		Now:       s.now().In(s.conf().Location()),
+		Loc:       s.conf().Location(),
 		Path:      r.URL.Path,
 		HasAdmin:  s.guard.HasAdmin(),
 		BotOn:     s.mm.Enabled(),
@@ -275,6 +323,10 @@ func (s *Server) newView(r *http.Request, role auth.Role) *view {
 		DemoAdmin: s.rt.AdminPassword,
 	}
 }
+
+// ManagesResource reports whether the viewer is an admin who looks after a
+// resource: they may cancel its bookings and block it off like a caretaker.
+func (v *view) ManagesResource(res config.Resource) bool { return v.Admin.CanResource(res) }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name string, v *view) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -352,7 +404,7 @@ func (s *Server) funcs(lang i18n.Lang) template.FuncMap {
 		"siteTagline":     func(site config.Site) string { return site.TaglineFor(l) },
 		"siteFooter":      func(site config.Site) string { return site.FooterFor(l) },
 		"local": func(t time.Time) time.Time {
-			return t.In(s.cfg.Location())
+			return t.In(s.conf().Location())
 		},
 		"pct": func(f float64) template.CSS {
 			return template.CSS(fmt.Sprintf("%.4f%%", f))
@@ -379,7 +431,32 @@ func (s *Server) funcs(lang i18n.Lang) template.FuncMap {
 		"stepPoints":    func(st config.GuideStep) []string { return s.guideTexts(st.PointsFor(l)) },
 		"guideImageAlt": func(im config.GuideImage) string { return im.AltFor(l) },
 		"asset":         s.asset,
+		"inline":        inlineMarkdown,
+		// The admin pages.
+		"catLabel": func(id string) string {
+			if cat, ok := s.conf().Category(id); ok {
+				return cat.NameFor(l)
+			}
+			return id
+		},
+		"auditAction": func(action string) string { return auditWords(lang, "audit.action."+action, action) },
+		"auditKind": func(prefix string) string {
+			return auditWords(lang, "audit.kind."+strings.TrimSuffix(prefix, "."), prefix)
+		},
+		"auditVerb": func(action string) string {
+			_, verb, _ := strings.Cut(action, ".")
+			return verb
+		},
 	}
+}
+
+// auditWords names an audit action in words, or shows the bare action for
+// one written by a later version than this one.
+func auditWords(lang i18n.Lang, key, fallback string) string {
+	if i18n.Has(key) {
+		return i18n.T(lang, key)
+	}
+	return fallback
 }
 
 func dict(pairs ...any) map[string]any {

@@ -1,0 +1,64 @@
+{{/* The admin pages share a row of tabs, who is logged in, and the message
+     a saved change leaves behind. Each tab is shown only to whoever may use it. */}}
+{{define "adminnav"}}
+<div class="admin-bar">
+	<nav class="view-switch admin-tabs" aria-label="{{t "adminnav.label"}}">
+		<a href="/admin" {{if eq .Path "/admin"}}aria-current="page"{{end}}>{{t "adminnav.bookings"}}</a>
+		<a href="/admin/resurser" {{if or (hasPrefix .Path "/admin/resurs") (hasPrefix .Path "/admin/kategori")}}aria-current="page"{{end}}>{{t "adminnav.catalog"}}</a>
+		{{if .Admin.Super}}<a href="/admin/behorigheter" {{if hasPrefix .Path "/admin/behorigheter"}}aria-current="page"{{end}}>{{t "adminnav.grants"}}</a>{{end}}
+		<a href="/admin/logg" {{if hasPrefix .Path "/admin/logg"}}aria-current="page"{{end}}>{{t "adminnav.audit"}}</a>
+	</nav>
+	<div class="admin-who">
+		{{if .Admin.ViaPassword}}<span class="chip">{{t "adminnav.viapassword"}}</span>{{else}}<strong>@{{.Admin.Username}}</strong>{{end}}
+		{{if .Admin.Super}}<span class="badge badge-live">{{t "grants.super"}}</span>{{else}}{{range .Admin.Scopes}}<span class="chip">{{catLabel .}}</span> {{end}}{{end}}
+		<form method="post" action="/admin/logout" class="inline">
+			<button type="submit" class="link-button">{{t "adminnav.logout"}}</button>
+		</form>
+	</div>
+</div>
+{{with .Flash}}<p class="alert {{if eq $.FlashKind "error"}}alert-error{{else}}alert-ok{{end}}" role="status">{{.}}</p>{{end}}
+{{end}}
+
+{{/* The last few changes to one thing, at the foot of its form. */}}
+{{define "history"}}
+{{if .}}
+<section class="panel">
+	<div class="panel-head"><h2>{{t "audit.recent"}}</h2><a class="quiet-link" href="/admin/logg">{{t "audit.all"}}</a></div>
+	<ul class="audit-mini">
+		{{range .}}
+		<li><a href="/admin/logg/{{.ID}}">{{isoDate (local .At)}} {{clock (local .At)}}</a> · <strong>{{.Actor}}</strong> · {{auditAction .Action}}</li>
+		{{end}}
+	</ul>
+</section>
+{{end}}
+{{end}}
+
+{{define "textpair"}}
+{{/* One of the house's own texts, in Swedish and English side by side.
+     Ph is the placeholder key; the English one is Ph + ".en". */}}
+<div class="field">
+	<label for="{{.Name}}">{{t .Label}} <small>{{t "adminres.sv"}}</small></label>
+	{{if .Long}}<textarea id="{{.Name}}" name="{{.Name}}" rows="4" {{with .Ph}}placeholder="{{t .}}"{{end}}>{{.SV}}</textarea>{{else}}<input id="{{.Name}}" name="{{.Name}}" type="text" value="{{.SV}}" {{with .Ph}}placeholder="{{t .}}"{{end}} {{if .Required}}required{{end}}>{{end}}
+</div>
+<div class="field">
+	<label for="{{.Name}}_en">{{t .Label}} <small>{{t "adminres.en"}}</small></label>
+	{{if .Long}}<textarea id="{{.Name}}_en" name="{{.Name}}_en" rows="4" {{with .PhEN}}placeholder="{{t .}}"{{end}}>{{.EN}}</textarea>{{else}}<input id="{{.Name}}_en" name="{{.Name}}_en" type="text" value="{{.EN}}" {{with .PhEN}}placeholder="{{t .}}"{{end}}>{{end}}
+</div>
+{{end}}
+
+{{define "uploadarea"}}
+{{/* A Markdown text that takes pictures: drop them on it, paste them in, or
+     pick them with the button. Each one is uploaded and its Markdown put
+     where the cursor is, the way comments on a pull request work. Without
+     the script it is an ordinary text area. */}}
+<div class="upload-area" data-upload-area>
+	<textarea id="{{.Name}}" name="{{.Name}}" rows="16" class="code" spellcheck="false"
+	          placeholder="{{t .Ph}}" data-upload-target
+	          data-uploading="{{t "upload.uploading"}}" data-upload-failed="{{t "upload.failed"}}">{{.Value}}</textarea>
+	<label class="upload-bar">
+		<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden data-upload-pick>
+		<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M1.75 2.5a.25.25 0 0 0-.25.25v10.5c0 .14.11.25.25.25h.94l7.22-7.22a.75.75 0 0 1 1.06 0l3.53 3.53V2.75a.25.25 0 0 0-.25-.25ZM14.5 11.87l-4.06-4.06L4.81 13.5h9.44a.25.25 0 0 0 .25-.25ZM0 2.75C0 1.78.78 1 1.75 1h12.5c.97 0 1.75.78 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25ZM5.5 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+		<span>{{t "upload.hint"}}</span>
+	</label>
+</div>
+{{end}}

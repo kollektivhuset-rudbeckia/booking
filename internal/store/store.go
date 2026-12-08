@@ -136,6 +136,9 @@ func Open(path string) (*Store, error) {
 	if err := migrate(db); err != nil {
 		return nil, err
 	}
+	if _, err := db.Exec(adminSchema); err != nil {
+		return nil, fmt.Errorf("apply admin schema: %w", err)
+	}
 	return &Store{db: db}, nil
 }
 
@@ -356,6 +359,9 @@ func (s *Store) InRange(ctx context.Context, resourceID string, from, to time.Ti
 // Filter describes an arbitrary booking search, used by the admin view.
 type Filter struct {
 	ResourceID string
+	// ResourceIDs, when not nil, limits the search to these resources: the
+	// ones a category admin looks after. An empty, non-nil list finds nothing.
+	ResourceIDs []string
 	// Kind narrows to bookings or to maintenance blocks; empty means both.
 	Kind      Kind
 	Member    string
@@ -374,6 +380,15 @@ func (s *Store) Search(ctx context.Context, f Filter) ([]Booking, error) {
 	if f.ResourceID != "" {
 		where = append(where, "resource_id = ?")
 		args = append(args, f.ResourceID)
+	}
+	if f.ResourceIDs != nil {
+		if len(f.ResourceIDs) == 0 {
+			return nil, nil
+		}
+		where = append(where, "resource_id IN ("+strings.TrimSuffix(strings.Repeat("?,", len(f.ResourceIDs)), ",")+")")
+		for _, id := range f.ResourceIDs {
+			args = append(args, id)
+		}
 	}
 	if f.Member != "" {
 		where = append(where, "mm_username = ?")
@@ -486,17 +501,33 @@ type Stats struct {
 	Next30    int
 }
 
-// Stats computes the dashboard counters.
+// Stats computes the dashboard counters for the whole house.
 func (s *Store) Stats(ctx context.Context, now time.Time) (Stats, error) {
+	return s.StatsFor(ctx, now, nil)
+}
+
+// StatsFor computes the dashboard counters for some resources only; nil
+// means all of them.
+func (s *Store) StatsFor(ctx context.Context, now time.Time, resourceIDs []string) (Stats, error) {
 	var st Stats
+	args := []any{utc(now), utc(now), utc(now.Add(30 * 24 * time.Hour))}
+	where := ""
+	if resourceIDs != nil {
+		if len(resourceIDs) == 0 {
+			return st, nil
+		}
+		where = " WHERE resource_id IN (" + strings.TrimSuffix(strings.Repeat("?,", len(resourceIDs)), ",") + ")"
+		for _, id := range resourceIDs {
+			args = append(args, id)
+		}
+	}
 	err := s.db.QueryRowContext(ctx, `
 		SELECT
 			COUNT(*),
 			COALESCE(SUM(CASE WHEN status = 'confirmed' AND end_utc > ? THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0),
 			COALESCE(SUM(CASE WHEN status = 'confirmed' AND start_utc > ? AND start_utc < ? THEN 1 ELSE 0 END), 0)
-		FROM bookings`,
-		utc(now), utc(now), utc(now.Add(30*24*time.Hour))).
+		FROM bookings`+where, args...).
 		Scan(&st.Total, &st.Upcoming, &st.Cancelled, &st.Next30)
 	return st, err
 }

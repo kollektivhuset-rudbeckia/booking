@@ -1,0 +1,25 @@
+{{define "content"}}
+{{$e := .Data.Entry}}
+{{template "adminnav" .}}
+<nav class="crumbs">
+	<a href="/admin/logg">{{t "audit.title"}}</a> <span aria-hidden="true">/</span>
+	<span>#{{$e.ID}}</span>
+</nav>
+<header class="resource-head">
+	<h1>{{auditAction $e.Action}} <code>{{$e.Target}}</code></h1>
+	<p class="lede">{{dateLongYear (local $e.At)}} {{clock (local $e.At)}} · <strong>{{$e.Actor}}</strong>{{with $e.IP}} · <span class="muted">{{.}}</span>{{end}}</p>
+	<p>{{range $e.Scopes}}<span class="chip">{{catLabel .}}</span> {{end}}</p>
+</header>
+
+<section class="panel">
+	<div class="panel-head"><h2>{{t "audit.change"}}</h2>
+		<span class="diff-key"><span class="diff-del">− {{t "audit.before"}}</span> <span class="diff-add">+ {{t "audit.after"}}</span></span>
+	</div>
+	{{if .Data.Diff}}
+	<pre class="diff">{{range .Data.Diff}}<span class="diff-{{.Kind}}">{{if eq .Kind "add"}}+ {{else if eq .Kind "del"}}- {{else if eq .Kind "gap"}}{{else}}  {{end}}{{.Text}}</span>{{end}}</pre>
+	{{else}}
+	<p class="empty">{{t "audit.nochange"}}</p>
+	{{end}}
+</section>
+{{end}}
+{{template "base" .}}
