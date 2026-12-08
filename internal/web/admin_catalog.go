@@ -311,14 +311,14 @@ func (s *Server) renderResourceForm(w http.ResponseWriter, r *http.Request, v *v
 	}
 	sort.Strings(images)
 	data := map[string]any{
-		"Form":       f,
-		"New":        isNew,
-		"Errors":     errs,
-		"Summary":    s.formSummary(v.Lang, f),
+		"Form":    f,
+		"New":     isNew,
+		"Errors":  errs,
+		"Summary": s.formSummary(v.Lang, f),
 		// A new thing is filled in from the top; an existing one is opened
 		// where it is to be changed. A refused save opens everything, so no
 		// complaint hides in a closed section.
-		"Open": isNew || len(errs) > 0,
+		"Open":       isNew || len(errs) > 0,
 		"Categories": cats,
 		"CanLoose":   v.Admin.Super,
 		"Images":     images,
